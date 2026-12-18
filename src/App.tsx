@@ -1,0 +1,139 @@
+import { lazy, Suspense, useState } from 'react';
+import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import ClickSpark from './components/ClickSpark/ClickSpark';
+import Footer from './components/layout/Footer';
+import MobileDock from './components/layout/MobileDock';
+import Navbar from './components/layout/Navbar';
+import ScrollManager from './components/layout/ScrollManager';
+import { useFinePointer, usePrefersReducedMotion } from './lib/hooks';
+import { SessionProvider } from './lib/session';
+
+// Route-level splitting keeps the first paint lean: Home carries the hero
+// effects, every other page loads only its own small chunk on demand.
+const Home = lazy(() => import('./pages/Home'));
+const Contributors = lazy(() => import('./pages/Contributors'));
+const Donate = lazy(() => import('./pages/Donate'));
+const Contact = lazy(() => import('./pages/Contact'));
+const Login = lazy(() => import('./pages/Login'));
+const Releases = lazy(() => import('./pages/Releases'));
+const ThankYou = lazy(() => import('./pages/ThankYou'));
+const NotFound = lazy(() => import('./pages/NotFound'));
+const TargetCursor = lazy(() => import('./components/TargetCursor/TargetCursor'));
+
+const CURSOR_PREF_KEY = 'antherCursor';
+
+/**
+ * React Router basename for sub-path hosting (e.g. GitHub Pages project sites
+ * served from /<repo>/). At the root base "/" this is undefined.
+ */
+const ROUTER_BASENAME = import.meta.env.BASE_URL.replace(/\/+$/, '') || undefined;
+
+function readCursorPref(): boolean | null {
+  try {
+    const stored = localStorage.getItem(CURSOR_PREF_KEY);
+    return stored === null ? null : stored === 'on';
+  } catch {
+    return null;
+  }
+}
+
+function RouteFallback() {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="flex-grow flex flex-col items-center justify-center gap-3 min-h-[50vh]"
+    >
+      <span className="hud-spinner hud-spinner--lg" aria-hidden="true" />
+      <span className="mono-text text-[10px] uppercase tracking-[0.25em] text-cyan-300/80">
+        Syncing Node
+      </span>
+    </div>
+  );
+}
+
+export default function App() {
+  const reducedMotion = usePrefersReducedMotion();
+  const finePointer = useFinePointer();
+  const [cursorPref, setCursorPref] = useState<boolean | null>(readCursorPref);
+
+  // Reticle cursor: fine pointers only, off for reduced motion, opt-out in footer.
+  const cursorEnabled = finePointer && !reducedMotion && (cursorPref ?? true);
+
+  const toggleCursor = () => {
+    const next = !cursorEnabled;
+    setCursorPref(next);
+    try {
+      localStorage.setItem(CURSOR_PREF_KEY, next ? 'on' : 'off');
+    } catch {
+      /* storage unavailable — preference just won't persist */
+    }
+  };
+
+  return (
+    <SessionProvider>
+      <BrowserRouter basename={ROUTER_BASENAME}>
+        <ClickSpark
+          sparkColor={['#22d3ee', '#2dd4bf', '#818cf8']}
+          sparkCount={9}
+          sparkSize={9}
+          sparkRadius={20}
+          sparkWidth={1.6}
+          duration={460}
+          easing="ease-out"
+          glow={0.35}
+          shape="line"
+          disabled={reducedMotion}
+          className="min-h-screen"
+        >
+          <div className="text-slate-300 min-h-screen selection:bg-cyan-500 selection:text-black overflow-x-clip flex flex-col">
+            <Navbar />
+            <div className="flex-grow flex flex-col">
+              <Suspense fallback={<RouteFallback />}>
+                <Routes>
+                  <Route path="/" element={<Home />} />
+                  <Route path="/contributors" element={<Contributors />} />
+                  <Route path="/donate" element={<Donate />} />
+                  <Route path="/contact" element={<Contact />} />
+                  <Route path="/login" element={<Login />} />
+                  <Route path="/releases" element={<Releases />} />
+                  <Route path="/thankyou" element={<ThankYou />} />
+                  <Route path="*" element={<NotFound />} />
+                </Routes>
+              </Suspense>
+            </div>
+            <Footer
+              showCursorToggle={finePointer && !reducedMotion}
+              cursorEnabled={cursorEnabled}
+              onToggleCursor={toggleCursor}
+            />
+            <MobileDock />
+            <ScrollManager />
+          </div>
+        </ClickSpark>
+
+        {cursorEnabled && (
+          <Suspense fallback={null}>
+            <TargetCursor
+              targetSelector="a, button, [role='button'], .cursor-target"
+              cursorColor="#67e8f9"
+              cursorColorOnTarget="#ffffff"
+              spinDuration={2.8}
+              hoverDuration={0.18}
+              parallaxOn={false}
+              hideDefaultCursor
+              size={30}
+              cornerSize={11}
+              thickness={2}
+              padding={6}
+              dotSize={3}
+              blendMode="normal"
+              showLabel
+              clickEffect
+            />
+          </Suspense>
+        )}
+      </BrowserRouter>
+    </SessionProvider>
+  );
+}

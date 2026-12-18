@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 100" width="800" height="100" role="img" aria-labelledby="foot-title foot-desc">
+  <title id="foot-title">AntherOS — the Linux workspace built for competitive play</title>
+  <desc id="foot-desc">A neon cyan HUD footer with the AntherOS mark, the wordmark and the address antheros.org.</desc>
+  <defs>
+    <linearGradient id="foot-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#04090f"/>
+      <stop offset="0.6" stop-color="#06141a"/>
+      <stop offset="1" stop-color="#081b22"/>
+    </linearGradient>
+    <linearGradient id="foot-grad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#67e8f9"/>
+      <stop offset="1" stop-color="#2dd4bf"/>
+    </linearGradient>
+    <linearGradient id="foot-line" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#22d3ee" stop-opacity="0"/>
+      <stop offset="0.5" stop-color="#67e8f9" stop-opacity="0.65"/>
+      <stop offset="1" stop-color="#2dd4bf" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="foot-blur" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="6"/></filter>
+    <pattern id="foot-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M24 0H0V24" fill="none" stroke="#22d3ee" stroke-opacity="0.06"/>
+    </pattern>
+  </defs>
+  <rect width="800" height="100" rx="14" fill="url(#foot-bg)"/>
+  <rect width="800" height="100" rx="14" fill="url(#foot-grid)"/>
+  <rect x="0.75" y="0.75" width="798.5" height="98.5" rx="13.25" fill="none" stroke="#22d3ee" stroke-opacity="0.2"/>
+  <line x1="20" y1="1" x2="780" y2="1" stroke="url(#foot-line)" stroke-width="1.2"/>
+  <circle cx="52" cy="46" r="26" fill="#22d3ee" opacity="0.12" filter="url(#foot-blur)"/>
+  
+  <g transform="translate(14.86,10.55) scale(0.1351)">
+    <path d="M280 70 L105 430 L130 455 L165 430 L250 425 M300 425 L385 430 L420 455 L445 430 L280 70 M280 145 L145 405 M415 405 L280 145 M280 225 L185 410 M375 410 L280 225" fill="none" stroke="#22d3ee" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" opacity="0.28" filter="url(#foot-blur)"/>
+    <path d="M280 70 L105 430 L130 455 L165 430 L250 425 M300 425 L385 430 L420 455 L445 430 L280 70 M280 145 L145 405 M415 405 L280 145 M280 225 L185 410 M375 410 L280 225" fill="none" stroke="url(#foot-grad)" stroke-width="7.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M320 79 L331 90 L320 101 L309 90 Z" fill="#22d3ee" opacity="0.35" filter="url(#foot-blur)"/>
+    <path d="M320 79 L331 90 L320 101 L309 90 Z" fill="#67e8f9"/>
+  </g>
+  <text x="90" y="45" font-family="'Plus Jakarta Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="20" font-weight="800" letter-spacing="-0.4" fill="#f2fdff">Anther<tspan fill="#67e8f9">OS</tspan></text>
+  <text x="90" y="64" font-family="'JetBrains Mono','Fira Code','SF Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace" font-size="9.5" letter-spacing="0.6" fill="#5e818c">THE LINUX WORKSPACE BUILT FOR COMPETITIVE PLAY</text>
+  <text x="776" y="43" text-anchor="end" font-family="'JetBrains Mono','Fira Code','SF Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace" font-size="13" font-weight="700" letter-spacing="0.5" fill="#67e8f9">antheros.org</text>
+  <text x="776" y="64" text-anchor="end" font-family="'JetBrains Mono','Fira Code','SF Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace" font-size="8" letter-spacing="1.8" fill="#31525c">© ANTHEROS TECHNOLOGIES</text>
+  <path d="M780 82 H772 M780 82 V74" fill="none" stroke="#22d3ee" stroke-opacity="0.45" stroke-width="1.2"/>
+</svg>
