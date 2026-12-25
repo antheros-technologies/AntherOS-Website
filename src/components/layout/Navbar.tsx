@@ -12,15 +12,17 @@ const NAV_LINKS = [
   { label: 'Architecture', to: '/#features', index: '03' },
   { label: 'Desktop Preview', to: '/#environment', index: '04' },
   { label: 'Releases', to: '/releases', index: '05' },
-  { label: 'Contributors', to: '/contributors', index: '06' },
-  { label: 'Donate', to: '/donate', index: '07' },
-  { label: 'Contact Node', to: '/contact', index: '08' },
+  { label: 'The Lab', to: '/lab', index: '06' },
+  { label: 'Contributors', to: '/contributors', index: '07' },
+  { label: 'Donate', to: '/donate', index: '08' },
+  { label: 'Contact Node', to: '/contact', index: '09' },
 ];
 
 const DESKTOP_LINKS = [
   { label: 'About', to: '/#about' },
   { label: 'Architecture', to: '/#features' },
   { label: 'Desktop Preview', to: '/#environment' },
+  { label: 'The Lab', to: '/lab' },
   { label: 'Contributors', to: '/contributors' },
 ];
 

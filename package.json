@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "fetch-github": "node scripts/fetch-github.mjs",
+    "build": "node scripts/fetch-github.mjs && tsc -b && vite build",
     "postbuild": "node scripts/make-404.mjs",
     "lint": "oxlint",
     "preview": "vite preview"

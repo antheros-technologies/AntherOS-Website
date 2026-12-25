@@ -25,3 +25,4 @@ legacy-static/
 *.njsproj
 *.sln
 *.sw?
+OpenCodeMemory.json

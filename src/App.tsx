@@ -16,6 +16,7 @@ const Donate = lazy(() => import('./pages/Donate'));
 const Contact = lazy(() => import('./pages/Contact'));
 const Login = lazy(() => import('./pages/Login'));
 const Releases = lazy(() => import('./pages/Releases'));
+const Lab = lazy(() => import('./pages/Lab'));
 const ThankYou = lazy(() => import('./pages/ThankYou'));
 const NotFound = lazy(() => import('./pages/NotFound'));
 const TargetCursor = lazy(() => import('./components/TargetCursor/TargetCursor'));
@@ -97,6 +98,7 @@ export default function App() {
                   <Route path="/contact" element={<Contact />} />
                   <Route path="/login" element={<Login />} />
                   <Route path="/releases" element={<Releases />} />
+                  <Route path="/lab" element={<Lab />} />
                   <Route path="/thankyou" element={<ThankYou />} />
                   <Route path="*" element={<NotFound />} />
                 </Routes>

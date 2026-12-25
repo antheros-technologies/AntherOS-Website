@@ -1,0 +1,46 @@
+name: Refresh GitHub snapshot
+
+# Keeps src/data/githubSnapshot.ts current so the Lab page's instant-render
+# snapshot never goes stale between site deploys. The page also refreshes
+# live from the GitHub API in the visitor's browser when possible.
+on:
+  schedule:
+    # Daily at 06:17 UTC (off-peak, avoids top-of-hour congestion).
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: github-snapshot
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Fetch latest GitHub snapshot
+        run: node scripts/fetch-github.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+      - name: Commit if the snapshot changed
+        run: |
+          if git diff --quiet -- src/data/githubSnapshot.ts; then
+            echo "Snapshot unchanged — nothing to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/data/githubSnapshot.ts
+          git commit -m "chore: refresh Lab GitHub snapshot"
+          git push

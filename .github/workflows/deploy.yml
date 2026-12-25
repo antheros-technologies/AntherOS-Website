@@ -37,10 +37,16 @@ jobs:
         id: pages
         uses: actions/configure-pages@v5
 
-      - name: Build (base-aware + 404.html SPA fallback via postbuild)
+      # NOTE: the "Refresh GitHub snapshot" workflow commits directly to
+      # main. Commits made with the default GITHUB_TOKEN do NOT trigger this
+      # deploy workflow (GitHub prevents token-triggered loops), so the live
+      # Lab page relies on its in-browser GitHub API refresh for freshness
+      # between manual deploys. Pushes made by a human (or a PAT) do deploy.
+      - name: Build (refreshes GitHub snapshot, base-aware + 404.html SPA fallback via postbuild)
         run: npm run build
         env:
           VITE_BASE: ${{ steps.pages.outputs.base_path }}/
+          GITHUB_TOKEN: ${{ github.token }}
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v4

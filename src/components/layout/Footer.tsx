@@ -8,6 +8,7 @@ const FOOTER_LINKS = [
   { label: 'Architecture', to: '/#features' },
   { label: 'Desktop Preview', to: '/#environment' },
   { label: 'Releases', to: '/releases' },
+  { label: 'The Lab', to: '/lab' },
   { label: 'Contributors', to: '/contributors' },
   { label: 'Donate', to: '/donate' },
   { label: 'Contact', to: '/contact' },
