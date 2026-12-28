@@ -9,7 +9,7 @@
 import type { GithubSnapshot } from '../lib/github';
 
 export const GITHUB_SNAPSHOT: GithubSnapshot = {
-  "generatedAt": "2026-12-27T13:12:40.785Z",
+  "generatedAt": "2026-12-28T16:33:42.896Z",
   "owners": [
     {
       "login": "anagh9090",
@@ -19,7 +19,7 @@ export const GITHUB_SNAPSHOT: GithubSnapshot = {
       "avatarUrl": "https://avatars.githubusercontent.com/u/233949268?v=4",
       "htmlUrl": "https://github.com/anagh9090",
       "followers": 1,
-      "publicRepos": 28
+      "publicRepos": 29
     },
     {
       "login": "antheros-technologies",
@@ -43,6 +43,27 @@ export const GITHUB_SNAPSHOT: GithubSnapshot = {
     }
   ],
   "repos": [
+    {
+      "id": 1513939355,
+      "name": "OpenLiquid-Launcher",
+      "fullName": "anagh9090/OpenLiquid-Launcher",
+      "ownerLogin": "anagh9090",
+      "description": "",
+      "htmlUrl": "https://github.com/anagh9090/OpenLiquid-Launcher",
+      "homepage": "",
+      "language": "Smali",
+      "topics": [],
+      "stars": 0,
+      "forks": 0,
+      "watchers": 0,
+      "fork": false,
+      "archived": false,
+      "sizeKb": 83655,
+      "createdAt": "2026-12-27T15:43:25Z",
+      "updatedAt": "2026-12-27T15:51:19Z",
+      "pushedAt": "2026-12-28T14:53:30Z",
+      "license": null
+    },
     {
       "id": 1501687873,
       "name": "OpenDrip",
@@ -652,10 +673,10 @@ export const GITHUB_SNAPSHOT: GithubSnapshot = {
       "watchers": 0,
       "fork": false,
       "archived": false,
-      "sizeKb": 11226,
+      "sizeKb": 11227,
       "createdAt": "2026-01-11T12:21:59Z",
       "updatedAt": "2026-12-18T10:28:56Z",
-      "pushedAt": "2026-12-26T12:58:38Z",
+      "pushedAt": "2026-12-27T13:12:41Z",
       "license": "MIT"
     },
     {
