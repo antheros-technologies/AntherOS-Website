@@ -69,7 +69,9 @@ export function applyRouteMeta(pathname: string) {
   const cleanPath = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
   const known = cleanPath in ROUTE_META;
   const meta = known ? ROUTE_META[cleanPath] : NOT_FOUND_META;
-  const url = `${SITE_ORIGIN}${cleanPath === '/' ? '/' : cleanPath}`;
+  // GitHub Pages serves nested route shells from /route/ and redirects
+  // /route -> /route/, so canonical/og URLs use the trailing slash.
+  const url = cleanPath === '/' ? `${SITE_ORIGIN}/` : `${SITE_ORIGIN}${cleanPath}/`;
 
   document.title = meta.title;
 

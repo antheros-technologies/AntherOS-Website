@@ -60,7 +60,7 @@ let written = 0;
 for (const [route, meta] of Object.entries(routes)) {
   if (route === '/') continue;
   const clean = route.replace(/^\/+|\/+$/g, '');
-  const url = `${SITE_ORIGIN}/${clean}`;
+  const url = `${SITE_ORIGIN}/${clean}/`;
   const html = applyMeta(shell, meta, url, { noindex: Boolean(meta.noindex) });
   const outPath = join('dist', clean, 'index.html');
   mkdirSync(dirname(outPath), { recursive: true });
