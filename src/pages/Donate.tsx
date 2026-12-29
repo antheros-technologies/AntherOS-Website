@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import AnimatedContent from '../components/AnimatedContent/AnimatedContent';
 import GlareHover from '../components/GlareHover/GlareHover';
 import HudBadge from '../components/ui/HudBadge';
@@ -6,10 +5,6 @@ import HudButton from '../components/ui/HudButton';
 import HudPanel from '../components/ui/HudPanel';
 
 export default function Donate() {
-  useEffect(() => {
-    document.title = 'Support AntherOS | Fund the Next-Gen Linux Pipeline';
-  }, []);
-
   return (
     <div className="flex flex-col justify-between">
       <div className="fixed top-0 left-1/4 w-[400px] h-[400px] bg-cyan-500/5 rounded-full blur-[140px] pointer-events-none animate-pulse-glow -z-20" />

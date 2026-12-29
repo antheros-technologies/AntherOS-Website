@@ -82,6 +82,17 @@ export default function Footer({
               </span>
             </button>
           )}
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new Event('anther:open-help'))}
+            className="hud-shortcut-hint"
+            aria-keyshortcuts="?"
+            title="Keyboard shortcuts (?)"
+          >
+            <span>Shortcuts</span>
+            <kbd className="hud-kbd">?</kbd>
+            <kbd className="hud-kbd">⌘K</kbd>
+          </button>
           <HudButton
             type="button"
             variant="ghost"

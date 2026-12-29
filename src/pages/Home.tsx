@@ -212,10 +212,6 @@ export default function Home() {
   );
 
   useEffect(() => {
-    document.title = 'AntherOS | Next-Gen Linux Gaming Distribution';
-  }, []);
-
-  useEffect(() => {
     let cancelled = false;
     (async () => {
       try {

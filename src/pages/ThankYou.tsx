@@ -1,12 +1,7 @@
-import { useEffect } from 'react';
 import HudButton from '../components/ui/HudButton';
 import HudPanel from '../components/ui/HudPanel';
 
 export default function ThankYou() {
-  useEffect(() => {
-    document.title = 'Thank You | AntherOS';
-  }, []);
-
   return (
     <div className="relative flex items-center justify-center min-h-[70vh] px-4 py-12 sm:py-16">
       <div className="fixed top-1/4 left-1/3 w-[360px] h-[360px] bg-cyan-500/5 rounded-full blur-[120px] pointer-events-none -z-20" />

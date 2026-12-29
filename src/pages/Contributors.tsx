@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import AnimatedContent from '../components/AnimatedContent/AnimatedContent';
 import ContributorProfileModal from '../components/ContributorProfileModal';
 import SpotlightCard from '../components/SpotlightCard/SpotlightCard';
@@ -16,10 +16,6 @@ import {
 export default function Contributors() {
   const [selected, setSelected] = useState<Contributor | null>(null);
   const closeProfile = useCallback(() => setSelected(null), []);
-
-  useEffect(() => {
-    document.title = 'AntherOS | Core Development Contributors';
-  }, []);
 
   return (
     <>

@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import AnimatedContent from '../components/AnimatedContent/AnimatedContent';
 import GlitchText from '../components/GlitchText/GlitchText';
@@ -17,10 +16,6 @@ const QUICK_ROUTES = [
 
 export default function NotFound() {
   const { pathname, search } = useLocation();
-
-  useEffect(() => {
-    document.title = '404 | Signal Lost - AntherOS';
-  }, []);
 
   const missingRoute = `${pathname}${search}` || '/';
 

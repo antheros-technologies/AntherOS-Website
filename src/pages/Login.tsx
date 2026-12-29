@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import HudBadge from '../components/ui/HudBadge';
 import HudButton from '../components/ui/HudButton';
@@ -17,10 +17,6 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    document.title = 'AntherOS Core | Control Hub Login';
-  }, []);
 
   const completeSession = (user: {
     email: string | null;

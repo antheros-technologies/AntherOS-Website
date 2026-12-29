@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import AnimatedContent from '../components/AnimatedContent/AnimatedContent';
 import HudBadge from '../components/ui/HudBadge';
 import HudButton from '../components/ui/HudButton';
@@ -27,10 +26,6 @@ const MAIL_PROVIDERS = [
 ] as const;
 
 export default function Contact() {
-  useEffect(() => {
-    document.title = 'AntherOS | Connect with Core Node';
-  }, []);
-
   const openMail = (provider: (typeof MAIL_PROVIDERS)[number]) => {
     const target = decodedContactEmail();
     const subject = encodeURIComponent('AntherOS Core Ecosystem Inquiry');

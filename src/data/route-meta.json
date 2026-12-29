@@ -1,0 +1,36 @@
+{
+  "/": {
+    "title": "AntherOS | Next-Gen Linux Gaming Distribution",
+    "description": "AntherOS — the Linux workspace built for competitive play. Zero bloat, low latency, full driver integration on a Pop!_OS stability core."
+  },
+  "/contributors": {
+    "title": "AntherOS | Core Development Contributors",
+    "description": "Meet the architects and documenters maintaining the AntherOS codebase, kernel components and system documentation."
+  },
+  "/donate": {
+    "title": "Support AntherOS | Fund the Next-Gen Linux Pipeline",
+    "description": "Help fund AntherOS development — ISO builds, kernel tuning and driver integration for a faster competitive-play Linux workspace."
+  },
+  "/contact": {
+    "title": "AntherOS | Connect with Core Node",
+    "description": "Reach the AntherOS team — support questions, partnership enquiries and project discussion."
+  },
+  "/login": {
+    "title": "AntherOS Core | Control Hub Login",
+    "description": "Sign in to the AntherOS control hub.",
+    "noindex": true
+  },
+  "/releases": {
+    "title": "Release Archive | AntherOS",
+    "description": "AntherOS release history — previous iteration branches, LTS kernels and legacy architectural builds, with SHA256 verification."
+  },
+  "/lab": {
+    "title": "AntherOS | The Lab — Everything Anagh Has Built",
+    "description": "Every public project from anagh9090, antheros-technologies and deelum-lang — auto-updated live from GitHub."
+  },
+  "/thankyou": {
+    "title": "Thank You | AntherOS",
+    "description": "Thanks for supporting AntherOS.",
+    "noindex": true
+  }
+}

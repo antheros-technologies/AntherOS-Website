@@ -1,12 +1,14 @@
 import { lazy, Suspense, useState } from 'react';
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
 import ClickSpark from './components/ClickSpark/ClickSpark';
 import Footer from './components/layout/Footer';
 import MobileDock from './components/layout/MobileDock';
 import Navbar from './components/layout/Navbar';
 import ScrollManager from './components/layout/ScrollManager';
 import { useFinePointer, usePrefersReducedMotion } from './lib/hooks';
+import { useRouteMeta } from './lib/seo';
 import { SessionProvider } from './lib/session';
+import ShortcutOverlays from './components/ShortcutOverlays';
 
 // Route-level splitting keeps the first paint lean: Home carries the hero
 // effects, every other page loads only its own small chunk on demand.
@@ -36,6 +38,14 @@ function readCursorPref(): boolean | null {
   } catch {
     return null;
   }
+}
+
+/** Syncs document title + social meta with the active route (must live
+ *  inside the Router, unlike App itself). */
+function RouteMetaSync() {
+  const location = useLocation();
+  useRouteMeta(location.pathname);
+  return null;
 }
 
 function RouteFallback() {
@@ -74,6 +84,7 @@ export default function App() {
   return (
     <SessionProvider>
       <BrowserRouter basename={ROUTER_BASENAME}>
+        <RouteMetaSync />
         <ClickSpark
           sparkColor={['#22d3ee', '#2dd4bf', '#818cf8']}
           sparkCount={9}
@@ -109,6 +120,7 @@ export default function App() {
               cursorEnabled={cursorEnabled}
               onToggleCursor={toggleCursor}
             />
+            <ShortcutOverlays />
             <MobileDock />
             <ScrollManager />
           </div>

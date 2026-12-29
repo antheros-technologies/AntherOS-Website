@@ -306,10 +306,6 @@ export default function Lab() {
   const [sort, setSort] = useState<SortKey>('recent');
   const [showForks, setShowForks] = useState(false);
 
-  useEffect(() => {
-    document.title = 'AntherOS | The Lab — Everything Anagh Has Built';
-  }, []);
-
   // Render the snapshot instantly, then refresh live from GitHub.
   useEffect(() => {
     const controller = new AbortController();

@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import AnimatedContent from '../components/AnimatedContent/AnimatedContent';
 import ShaBox from '../components/ShaBox';
 import HudBadge from '../components/ui/HudBadge';
@@ -7,10 +6,6 @@ import HudPanel from '../components/ui/HudPanel';
 import { ISO_SHA256 } from '../lib/firebase';
 
 export default function Releases() {
-  useEffect(() => {
-    document.title = 'Release Archive | AntherOS';
-  }, []);
-
   return (
     <div className="flex flex-col min-h-[70vh]">
       <div className="cyber-grid" />
