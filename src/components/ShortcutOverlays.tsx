@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
 import HudButton from './ui/HudButton';
 import HudPanel from './ui/HudPanel';
-import { CloseIcon, CommandIcon, SearchIcon } from './ui/icons';
+import { CloseIcon, SearchIcon } from './ui/icons';
 import {
   GO_SEQUENCES,
   NUMBER_JUMPS,
@@ -13,9 +13,9 @@ import {
 } from '../lib/shortcuts';
 
 /**
- * ⌘K command palette + `?` shortcuts help.
+ * Quick-jump palette (Ctrl+K) + `?` shortcuts help.
  *
- * - ⌘K / Ctrl+K opens the palette; type to filter, ↑/↓ to move, Enter to go.
+ * - Ctrl+K opens the palette; type to filter, ↑/↓ to move, Enter to go.
  * - `?` (Shift+/) opens the help overlay listing every shortcut.
  * - Esc closes either overlay; focus is trapped inside while open and
  *   restored to the invoking element on close.
@@ -150,8 +150,8 @@ export default function ShortcutOverlays() {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.altKey) return;
 
-      // ⌘K / Ctrl+K toggles the palette from anywhere (even in inputs).
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+      // Ctrl+K toggles the palette from anywhere (even in inputs).
+      if (event.ctrlKey && event.key.toLowerCase() === 'k') {
         event.preventDefault();
         if (overlay === 'palette') close();
         else open('palette');
@@ -222,7 +222,7 @@ export default function ShortcutOverlays() {
   if (!overlay) return null;
 
   const dialogLabel =
-    overlay === 'palette' ? 'Command palette — search pages and sections' : undefined;
+    overlay === 'palette' ? 'Quick jump — search pages and sections' : undefined;
 
   return createPortal(
     <div className="hud-modal" data-tone="cyan">
@@ -245,7 +245,7 @@ export default function ShortcutOverlays() {
           {overlay === 'palette' ? (
             <div className="flex flex-col max-h-[min(70dvh,32rem)]">
               <div className="flex items-center gap-2 border-b border-neutral-800/80 px-4 py-3">
-                <CommandIcon className="h-5 w-5 shrink-0 text-cyan-300" aria-hidden="true" />
+                <SearchIcon className="h-5 w-5 shrink-0 text-cyan-300" aria-hidden="true" />
                 <input
                   ref={inputRef}
                   type="text"
@@ -343,11 +343,9 @@ export default function ShortcutOverlays() {
                   </h3>
                   <ul className="space-y-3 text-sm text-slate-300">
                     <li className="flex items-center justify-between gap-3">
-                      <span>Command palette</span>
+                      <span>Quick jump</span>
                       <span className="flex shrink-0 items-center gap-1.5">
-                        <Kbd>⌘</Kbd><Kbd>K</Kbd>
-                        <span className="text-slate-600">or</span>
-                        <Kbd>ctrl</Kbd><Kbd>K</Kbd>
+                        <Kbd>Ctrl</Kbd><Kbd>K</Kbd>
                       </span>
                     </li>
                     <li className="flex items-center justify-between gap-3">

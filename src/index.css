@@ -985,12 +985,6 @@ html button:disabled { cursor: not-allowed !important; }
     letter-spacing: 0.08em;
     color: #64748b;
   }
-  .hud-terminal__dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 999px;
-    flex-shrink: 0;
-  }
   .hud-terminal__body {
     position: relative;
     padding: 1rem 1.1rem;

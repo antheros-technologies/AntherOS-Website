@@ -15,6 +15,7 @@ import HudBadge from '../components/ui/HudBadge';
 import HudButton from '../components/ui/HudButton';
 import HudPanel from '../components/ui/HudPanel';
 import SectionIntro from '../components/ui/SectionIntro';
+import { TerminalIcon } from '../components/ui/icons';
 import { assetUrl } from '../lib/assets';
 import { ISO_SHA256 } from '../lib/firebase';
 import { useFinePointer, useInView, usePrefersReducedMotion } from '../lib/hooks';
@@ -149,10 +150,8 @@ function EnvironmentPreview() {
     <div className="max-w-6xl mx-auto px-4 sm:px-6 pb-16 sm:pb-24">
       <HudPanel tone="cyan" className="shadow-2xl" innerClassName="overflow-hidden">
         <div className="hud-terminal__bar">
-          <span className="hud-terminal__dot bg-red-500/60" />
-          <span className="hud-terminal__dot bg-amber-400/60" />
-          <span className="hud-terminal__dot bg-emerald-400/60" />
-          <span className="ml-2 truncate">AntherOS // desktop-environment</span>
+          <TerminalIcon className="h-3.5 w-3.5 shrink-0 text-cyan-300/80" aria-hidden="true" />
+          <span className="truncate">AntherOS // desktop-environment</span>
           <span className="ml-auto shrink-0 text-cyan-300/70">1920 × 1080</span>
         </div>
         <div className="bg-black/40 p-2 sm:p-3 md:p-4">

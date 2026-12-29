@@ -2,7 +2,7 @@ import { prefersReducedMotion } from './firebase';
 
 /**
  * Site-wide keyboard shortcuts:
- *   ⌘K / Ctrl+K .... command palette (jump to any page/section)
+ *   Ctrl+K .......... quick jump palette (jump to any page/section)
  *   ? (Shift+/) ..... shortcuts help overlay
  *   1–9 ............. jump straight to a page
  *   g then h/l/c/r/d  "go to" sequences (Home, Lab, Contributors, Releases, Donate)

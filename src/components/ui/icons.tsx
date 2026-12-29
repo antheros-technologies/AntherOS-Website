@@ -288,14 +288,11 @@ export function RefreshIcon(props: IconProps) {
   );
 }
 
-export function CommandIcon(props: IconProps) {
+export function KeyboardIcon(props: IconProps) {
   return (
     <Svg {...props}>
-      <path d="M15 6.5a2.5 2.5 0 1 1 2.5 2.5H14" />
-      <path d="M9 9a2.5 2.5 0 1 1-2.5-2.5H10" />
-      <path d="M9 15a2.5 2.5 0 1 0 2.5-2.5H8" />
-      <path d="M15 17.5a2.5 2.5 0 1 0 2.5-2.5H14" />
-      <path d="M8 9v6M16 9v6" />
+      <rect x="2.5" y="6" width="19" height="12" rx="2.5" />
+      <path d="M6 10h.01M9.5 10h.01M13 10h.01M16.5 10h.01M6 13h.01M9.5 13h.01M13 13h.01M16.5 13h.01M8 16h8" />
     </Svg>
   );
 }

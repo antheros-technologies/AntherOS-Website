@@ -6,7 +6,7 @@ import TextType from '../components/TextType/TextType';
 import HudBadge from '../components/ui/HudBadge';
 import HudButton from '../components/ui/HudButton';
 import HudPanel from '../components/ui/HudPanel';
-import { ArrowRightIcon } from '../components/ui/icons';
+import { ArrowRightIcon, TerminalIcon } from '../components/ui/icons';
 import {
   MEMBERS,
   SPOTLIGHT_STYLE,
@@ -165,10 +165,8 @@ export default function Contributors() {
           innerClassName="overflow-hidden text-left"
         >
           <div className="hud-terminal__bar">
-            <span className="hud-terminal__dot bg-cyan-400/80" />
-            <span className="hud-terminal__dot bg-indigo-400/70" />
-            <span className="hud-terminal__dot bg-teal-400/70" />
-            <span className="ml-2">antheros-team</span>
+            <TerminalIcon className="h-3.5 w-3.5 shrink-0 text-cyan-300/80" aria-hidden="true" />
+            <span>antheros-team</span>
             <TextType
               as="span"
               text=" --list --online"

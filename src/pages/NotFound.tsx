@@ -5,7 +5,7 @@ import Meteors from '../components/premium/Meteors';
 import HudBadge from '../components/ui/HudBadge';
 import HudButton from '../components/ui/HudButton';
 import HudPanel from '../components/ui/HudPanel';
-import { AlertTriangleIcon } from '../components/ui/icons';
+import { AlertTriangleIcon, TerminalIcon } from '../components/ui/icons';
 
 const QUICK_ROUTES = [
   { label: 'Releases', to: '/releases' },
@@ -123,10 +123,8 @@ export default function NotFound() {
             innerClassName="overflow-hidden"
           >
             <div className="hud-terminal__bar">
-              <span className="hud-terminal__dot bg-red-500/80" />
-              <span className="hud-terminal__dot bg-amber-400/70" />
-              <span className="hud-terminal__dot bg-cyan-400/70" />
-              <span className="ml-2 truncate">antheros://diagnostics</span>
+              <TerminalIcon className="h-3.5 w-3.5 shrink-0 text-red-300/80" aria-hidden="true" />
+              <span className="truncate">antheros://diagnostics</span>
               <span className="ml-auto hidden sm:inline text-red-300/80">
                 TRACE_FAILED
               </span>

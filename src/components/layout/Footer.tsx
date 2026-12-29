@@ -91,7 +91,8 @@ export default function Footer({
           >
             <span>Shortcuts</span>
             <kbd className="hud-kbd">?</kbd>
-            <kbd className="hud-kbd">⌘K</kbd>
+            <kbd className="hud-kbd">Ctrl</kbd>
+            <kbd className="hud-kbd">K</kbd>
           </button>
           <HudButton
             type="button"

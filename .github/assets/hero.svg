@@ -96,10 +96,8 @@
   <rect x="618" y="72" width="296" height="214" rx="12" fill="#03080d" stroke="#22d3ee" stroke-opacity="0.24"/>
   <path d="M630 72 H902 A12 12 0 0 1 902 102 H630 A12 12 0 0 1 630 72 Z" fill="#071820" opacity="0.95"/>
   <line x1="618" y1="102" x2="914" y2="102" stroke="#22d3ee" stroke-opacity="0.14"/>
-  <circle cx="636" cy="87" r="3.4" fill="#f87171" opacity="0.85"/>
-  <circle cx="650" cy="87" r="3.4" fill="#fbbf24" opacity="0.85"/>
-  <circle cx="664" cy="87" r="3.4" fill="#34d399" opacity="0.85"/>
-  <text x="680" y="91" font-family="'JetBrains Mono','Fira Code','SF Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace" font-size="8.5" fill="#6f929c">anther@core: ~</text>
+  <text x="636" y="91" font-family="'JetBrains Mono','Fira Code','SF Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace" font-size="10" fill="#22d3ee">$</text>
+  <text x="650" y="91" font-family="'JetBrains Mono','Fira Code','SF Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace" font-size="8.5" fill="#6f929c">anther@core: ~</text>
   <line x1="623" y1="112" x2="623" y2="278" stroke="#22d3ee" stroke-opacity="0.18"/>
 
   <g font-family="'JetBrains Mono','Fira Code','SF Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace" font-size="10">

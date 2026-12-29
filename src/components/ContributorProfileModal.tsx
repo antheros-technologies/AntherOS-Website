@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import HudBadge from './ui/HudBadge';
 import HudButton from './ui/HudButton';
 import HudPanel from './ui/HudPanel';
-import { CloseIcon } from './ui/icons';
+import { CloseIcon, TerminalIcon } from './ui/icons';
 import type { Contributor } from '../data/contributors';
 
 interface ContributorProfileModalProps {
@@ -90,10 +90,8 @@ export default function ContributorProfileModal({
           innerClassName="flex max-h-[min(88dvh,52rem)] flex-col overflow-hidden"
         >
           <div className="hud-terminal__bar shrink-0">
-            <span className="hud-terminal__dot bg-cyan-400/80" />
-            <span className="hud-terminal__dot bg-indigo-400/70" />
-            <span className="hud-terminal__dot bg-teal-400/70" />
-            <span className="ml-2 truncate">antheros-team // node-profile</span>
+            <TerminalIcon className="h-3.5 w-3.5 shrink-0 text-cyan-300/80" aria-hidden="true" />
+            <span className="truncate">antheros-team // node-profile</span>
             <span className="ml-auto hidden sm:inline text-cyan-300/70">
               {member.nodeId}
             </span>

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import GradualBlur from '../GradualBlur/GradualBlur';
 import HudButton from '../ui/HudButton';
-import { ArrowRightIcon, ArrowUpRightIcon, CloseIcon, CommandIcon, MenuIcon } from '../ui/icons';
+import { ArrowRightIcon, ArrowUpRightIcon, CloseIcon, KeyboardIcon, MenuIcon } from '../ui/icons';
 import { assetUrl } from '../../lib/assets';
 import { useSession, userAvatarSrc } from '../../lib/session';
 
@@ -174,11 +174,11 @@ export default function Navbar() {
               type="button"
               onClick={() => window.dispatchEvent(new Event('anther:open-palette'))}
               className="hud-icon-btn hidden md:inline-flex"
-              aria-label="Open command palette"
-              aria-keyshortcuts="Meta+K Control+K"
-              title="Command palette (⌘K)"
+              aria-label="Open quick jump"
+              aria-keyshortcuts="Control+K"
+              title="Quick jump (Ctrl K)"
             >
-              <CommandIcon className="h-4 w-4" />
+              <KeyboardIcon className="h-4 w-4" />
             </button>
             <a
               href="https://github.com/antheros-technologies"
