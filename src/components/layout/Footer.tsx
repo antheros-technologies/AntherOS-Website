@@ -1,17 +1,20 @@
 import { Link } from 'react-router-dom';
 import HudButton from '../ui/HudButton';
 import { ReticleIcon } from '../ui/icons';
+import { assetUrl } from '../../lib/assets';
 
 const FOOTER_LINKS = [
   { label: 'Home', to: '/' },
   { label: 'About', to: '/#about' },
   { label: 'Architecture', to: '/#features' },
   { label: 'Desktop Preview', to: '/#environment' },
+  { label: 'Install Guide', to: '/docs' },
   { label: 'Releases', to: '/releases' },
   { label: 'The Lab', to: '/lab' },
   { label: 'Contributors', to: '/contributors' },
   { label: 'Donate', to: '/donate' },
   { label: 'Contact', to: '/contact' },
+  { label: 'Account', to: '/account' },
 ] as const;
 
 interface FooterProps {
@@ -39,14 +42,14 @@ export default function Footer({
               <span className="text-base font-extrabold text-white tracking-tight">
                 Anther<span className="text-cyan-400">OS</span>
               </span>
-              <span aria-hidden="true" className="text-xs text-slate-700">
+              <span aria-hidden="true" className="text-xs text-slate-400">
                 |
               </span>
-              <span className="text-xs text-slate-500 font-medium">
+              <span className="text-xs text-slate-400 font-medium">
                 Next-Generation Operating System Ecosystem
               </span>
             </div>
-            <p className="text-xs text-slate-600 font-medium leading-relaxed tracking-normal">
+            <p className="text-xs text-slate-400 font-medium leading-relaxed tracking-normal">
               &copy; 2026 AntherOS Technologies. Compiled open source assets managed under community guidelines.
             </p>
           </div>
@@ -60,6 +63,9 @@ export default function Footer({
                 {link.label}
               </Link>
             ))}
+            <a href={assetUrl('releases.xml')} className="footer-link">
+              Atom Feed
+            </a>
           </nav>
         </div>
 

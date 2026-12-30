@@ -52,7 +52,11 @@ export default function Contributors() {
         </p>
       </header>
 
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 pb-20 sm:pb-24">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="max-w-6xl mx-auto px-4 sm:px-6 pb-20 sm:pb-24"
+      >
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8 items-stretch mt-4 sm:mt-8">
           {MEMBERS.map((member, i) => (
             <AnimatedContent
@@ -122,9 +126,9 @@ export default function Contributors() {
                   </div>
                 </div>
 
-                <div className="pt-4 border-t border-neutral-900/60 flex flex-col items-start gap-2.5 text-[11px] font-mono text-slate-500 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-3 sm:gap-y-2">
+                <div className="pt-4 border-t border-neutral-900/60 flex flex-col items-start gap-2.5 text-[11px] font-mono text-slate-400 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-3 sm:gap-y-2">
                   <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
-                    <span className="text-slate-600">Node Status:</span>
+                    <span className="text-slate-400">Node Status:</span>
                     <span
                       className={`flex items-center gap-1.5 ${member.statusClass}`}
                     >
@@ -158,7 +162,10 @@ export default function Contributors() {
         </div>
       </main>
 
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 pb-20 sm:pb-24 w-full">
+      <section
+        aria-label="Team status terminal"
+        className="max-w-3xl mx-auto px-4 sm:px-6 pb-20 sm:pb-24 w-full"
+      >
         <HudPanel
           tone="cyan"
           className="shadow-2xl"
@@ -185,7 +192,7 @@ export default function Contributors() {
             />
           </div>
           <div className="hud-terminal__body">
-            <p className="text-slate-500">
+            <p className="text-slate-400">
               // Compiled distribution asset tree nodes updated successfully.
             </p>
             <p className="mt-1 text-white">
@@ -193,16 +200,16 @@ export default function Contributors() {
               Active Maintainers
             </p>
             <p className="text-slate-400">
-              <span className="text-slate-500">-</span> Core Systems Base Layer:
+              <span className="text-slate-400">-</span> Core Systems Base Layer:
               [Anagh Barnwal]
             </p>
             <p className="text-slate-400">
-              <span className="text-slate-500">-</span> Documentation Pipeline
+              <span className="text-slate-400">-</span> Documentation Pipeline
               Node: [Deepjyoti]
             </p>
           </div>
         </HudPanel>
-      </div>
+      </section>
 
       <ContributorProfileModal member={selected} onClose={closeProfile} />
     </>

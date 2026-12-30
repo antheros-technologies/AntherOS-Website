@@ -4,7 +4,7 @@ import {
   DownloadIcon,
   HeartIcon,
   HomeIcon,
-  UsersIcon,
+  TerminalIcon,
 } from '../ui/icons';
 
 const DOCK_LINKS = [
@@ -29,10 +29,10 @@ const DOCK_LINKS = [
     isActive: (pathname: string, _hash: string) => pathname === '/releases',
   },
   {
-    label: 'Team',
-    to: '/contributors',
-    Icon: UsersIcon,
-    isActive: (pathname: string, _hash: string) => pathname === '/contributors',
+    label: 'Docs',
+    to: '/docs',
+    Icon: TerminalIcon,
+    isActive: (pathname: string, _hash: string) => pathname === '/docs',
   },
   {
     label: 'Donate',

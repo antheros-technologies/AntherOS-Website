@@ -231,7 +231,7 @@ export default function ContributorProfileModal({
                   Contact Node
                 </HudButton>
               </div>
-              <p className="text-center text-[10px] font-mono uppercase tracking-[0.14em] text-slate-600">
+              <p className="text-center text-[10px] font-mono uppercase tracking-[0.14em] text-slate-400">
                 Esc or click outside to close
               </p>
             </div>

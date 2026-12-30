@@ -13,7 +13,11 @@ export default function Donate() {
         style={{ animationDelay: '2s' }}
       />
 
-      <main className="max-w-3xl mx-auto px-4 sm:px-6 pt-12 sm:pt-16 pb-16 sm:pb-24 text-center w-full">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="max-w-3xl mx-auto px-4 sm:px-6 pt-12 sm:pt-16 pb-16 sm:pb-24 text-center w-full"
+      >
         <div className="flex justify-center mb-6">
           <HudButton to="/" variant="ghost" size="sm" arrow="left">
             Return to Core Node
@@ -84,7 +88,7 @@ export default function Donate() {
               </GlareHover>
             </div>
 
-            <p className="w-full border-t border-neutral-900 pt-4 flex items-center justify-center gap-2 text-[11px] text-slate-500 mono-text">
+            <p className="w-full border-t border-neutral-900 pt-4 flex items-center justify-center gap-2 text-[11px] text-slate-400 mono-text">
               🔒 Secure transactions processed externally by Buy Me a Coffee.
             </p>
           </HudPanel>

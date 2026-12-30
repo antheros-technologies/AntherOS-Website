@@ -358,6 +358,10 @@ const SplitText = ({
         wordsClass: 'split-word',
         charsClass: 'split-char',
         reduceWhiteSpace: false,
+        // GSAP's default "auto" adds aria-label to the host element, which is
+        // invalid on a plain <span> (axe: aria-prohibited-attr). The split
+        // words remain readable text, so keep the DOM accessible as-is.
+        aria: 'none',
         onSplit: (self: GSAPSplitText) => {
           pieces = [self[unit], self.chars, self.words, self.lines].find(list => list.length) || [];
           movers = (mask && self.masks?.length === pieces.length ? self.masks : pieces) as HTMLElement[];

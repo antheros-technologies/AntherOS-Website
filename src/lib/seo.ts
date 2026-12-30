@@ -1,14 +1,17 @@
 import { useEffect } from 'react';
 import routeMetaData from '../data/route-meta.json';
+import { findRelease } from './releases';
 
 /**
  * Per-route title/description/social meta manager.
  *
- * `src/data/route-meta.json` is the single source of truth: this module
- * updates <title>, meta description, Open Graph, Twitter cards, robots and
- * the canonical link as the router changes, while `scripts/make-404.mjs`
- * bakes the same values into static per-route HTML files at build time so
- * crawlers and social scrapers that don't execute JS see them too.
+ * `src/data/route-meta.json` is the single source of truth for fixed routes:
+ * this module updates <title>, meta description, Open Graph, Twitter cards,
+ * robots and the canonical link as the router changes, while
+ * `scripts/make-404.mjs` bakes the same values into static per-route HTML
+ * files at build time so crawlers and social scrapers that don't execute JS
+ * see them too. Release detail pages (/releases/:slug) resolve their meta
+ * from the release snapshot.
  */
 
 export interface RouteMeta {
@@ -16,6 +19,13 @@ export interface RouteMeta {
   description: string;
   /** Keeps thin/private pages out of search indexes. */
   noindex?: boolean;
+}
+
+export interface ResolvedRouteMeta {
+  meta: RouteMeta;
+  /** Canonical URL, omitted for unknown routes. */
+  url: string | null;
+  known: boolean;
 }
 
 const SITE_ORIGIN = 'https://antheros.org';
@@ -29,7 +39,58 @@ const NOT_FOUND_META: RouteMeta = {
 
 export const ROUTE_META: Record<string, RouteMeta> = routeMetaData;
 
-function setMeta(selector: string, create: () => HTMLMetaElement, attr: string, value: string) {
+function cleanPathname(pathname: string): string {
+  return pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
+}
+
+export function resolveRouteMeta(pathname: string): ResolvedRouteMeta {
+  const cleanPath = cleanPathname(pathname);
+
+  if (cleanPath in ROUTE_META) {
+    return {
+      meta: ROUTE_META[cleanPath],
+      url:
+        cleanPath === '/'
+          ? `${SITE_ORIGIN}/`
+          : `${SITE_ORIGIN}${cleanPath}/`,
+      known: true,
+    };
+  }
+
+  const releaseMatch = cleanPath.match(/^\/releases\/([^/]+)$/);
+  if (releaseMatch) {
+    let id = releaseMatch[1];
+    try {
+      id = decodeURIComponent(id);
+    } catch {
+      /* keep the raw segment */
+    }
+    const release = findRelease(id);
+    if (release) {
+      const assetLabel = `${release.assets.length} asset${
+        release.assets.length === 1 ? '' : 's'
+      }`;
+      return {
+        meta: {
+          title: `${release.title} | AntherOS Releases`,
+          description: `Download ${release.name} from the AntherOS GitHub release channel — ${assetLabel}, file sizes and SHA-256 checksums.`,
+          noindex: release.isPrerelease,
+        },
+        url: `${SITE_ORIGIN}/releases/${release.slug}/`,
+        known: true,
+      };
+    }
+  }
+
+  return { meta: NOT_FOUND_META, url: null, known: false };
+}
+
+function setMeta(
+  selector: string,
+  create: () => HTMLMetaElement,
+  attr: string,
+  value: string,
+) {
   let el = document.head.querySelector<HTMLMetaElement>(selector);
   if (!el) {
     el = create();
@@ -65,13 +126,7 @@ function propertyMeta(property: string, content: string) {
 }
 
 export function applyRouteMeta(pathname: string) {
-  // Normalise trailing slashes so /lab/ resolves like /lab.
-  const cleanPath = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
-  const known = cleanPath in ROUTE_META;
-  const meta = known ? ROUTE_META[cleanPath] : NOT_FOUND_META;
-  // GitHub Pages serves nested route shells from /route/ and redirects
-  // /route -> /route/, so canonical/og URLs use the trailing slash.
-  const url = cleanPath === '/' ? `${SITE_ORIGIN}/` : `${SITE_ORIGIN}${cleanPath}/`;
+  const { meta, url, known } = resolveRouteMeta(pathname);
 
   document.title = meta.title;
 
@@ -86,14 +141,14 @@ export function applyRouteMeta(pathname: string) {
   propertyMeta('og:site_name', 'AntherOS');
   propertyMeta('og:title', meta.title);
   propertyMeta('og:description', meta.description);
-  propertyMeta('og:url', known ? url : SITE_ORIGIN + '/');
+  propertyMeta('og:url', url ?? `${SITE_ORIGIN}/`);
   propertyMeta('og:image', OG_IMAGE);
   propertyMeta('og:image:width', '1200');
   propertyMeta('og:image:height', '630');
   propertyMeta('og:image:alt', 'AntherOS — the Linux workspace built for competitive play');
 
   let canonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
-  if (known) {
+  if (known && url) {
     if (!canonical) {
       canonical = document.createElement('link');
       canonical.setAttribute('rel', 'canonical');

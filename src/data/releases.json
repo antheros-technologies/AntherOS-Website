@@ -1,0 +1,26 @@
+{
+  "snapshotAt": "2026-12-30T04:10:40.965Z",
+  "repo": "antheros-technologies/AntherOS-Core",
+  "releases": [
+    {
+      "tag": "1.5",
+      "slug": "1.5",
+      "name": "wallpaper-1.5",
+      "title": "AntherOS Wallpaper Pack 1.5",
+      "publishedAt": "2026-09-16T12:42:08Z",
+      "htmlUrl": "https://github.com/antheros-technologies/AntherOS-Core/releases/tag/1.5",
+      "notes": "Official AntherOS wallpaper collection, published as release tag 1.5. The archive contains five high-resolution desktop wallpapers for the COSMIC desktop environment.",
+      "isPrerelease": false,
+      "assets": [
+        {
+          "name": "wallpaper.zip",
+          "size": 13367246,
+          "downloadCount": 21,
+          "contentType": "application/zip",
+          "downloadUrl": "https://github.com/antheros-technologies/AntherOS-Core/releases/download/1.5/wallpaper.zip",
+          "sha256": "1fe008dd05031f02249ee660b5af4b3dc55d6ee20cdd55338c6a63d750f6ccb3"
+        }
+      ]
+    }
+  ]
+}

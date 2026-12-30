@@ -1,14 +1,17 @@
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
 import ClickSpark from './components/ClickSpark/ClickSpark';
 import Footer from './components/layout/Footer';
 import MobileDock from './components/layout/MobileDock';
 import Navbar from './components/layout/Navbar';
 import ScrollManager from './components/layout/ScrollManager';
+import ShortcutOverlays from './components/ShortcutOverlays';
+import Toast from './components/Toast';
 import { useFinePointer, usePrefersReducedMotion } from './lib/hooks';
+import { initPwaInstallListener } from './lib/pwa';
 import { useRouteMeta } from './lib/seo';
 import { SessionProvider } from './lib/session';
-import ShortcutOverlays from './components/ShortcutOverlays';
+import { dispatchToast } from './lib/toast';
 
 // Route-level splitting keeps the first paint lean: Home carries the hero
 // effects, every other page loads only its own small chunk on demand.
@@ -17,7 +20,10 @@ const Contributors = lazy(() => import('./pages/Contributors'));
 const Donate = lazy(() => import('./pages/Donate'));
 const Contact = lazy(() => import('./pages/Contact'));
 const Login = lazy(() => import('./pages/Login'));
+const Account = lazy(() => import('./pages/Account'));
+const Docs = lazy(() => import('./pages/Docs'));
 const Releases = lazy(() => import('./pages/Releases'));
+const ReleaseDetail = lazy(() => import('./pages/ReleaseDetail'));
 const Lab = lazy(() => import('./pages/Lab'));
 const ThankYou = lazy(() => import('./pages/ThankYou'));
 const NotFound = lazy(() => import('./pages/NotFound'));
@@ -53,7 +59,7 @@ function RouteFallback() {
     <div
       role="status"
       aria-live="polite"
-      className="flex-grow flex flex-col items-center justify-center gap-3 min-h-[50vh]"
+      className="flex-grow flex flex-col items-center justify-center gap-3 min-h-screen"
     >
       <span className="hud-spinner hud-spinner--lg" aria-hidden="true" />
       <span className="mono-text text-[10px] uppercase tracking-[0.25em] text-cyan-300/80">
@@ -71,7 +77,11 @@ export default function App() {
   // Reticle cursor: fine pointers only, off for reduced motion, opt-out in footer.
   const cursorEnabled = finePointer && !reducedMotion && (cursorPref ?? true);
 
-  const toggleCursor = () => {
+  const toggleCursor = useCallback(() => {
+    if (!finePointer || reducedMotion) {
+      dispatchToast('Reticle cursor is off for this display or motion setting');
+      return;
+    }
     const next = !cursorEnabled;
     setCursorPref(next);
     try {
@@ -79,7 +89,18 @@ export default function App() {
     } catch {
       /* storage unavailable — preference just won't persist */
     }
-  };
+    dispatchToast(next ? 'Reticle cursor enabled' : 'Reticle cursor disabled');
+  }, [cursorEnabled, finePointer, reducedMotion]);
+
+  useEffect(() => {
+    initPwaInstallListener();
+  }, []);
+
+  useEffect(() => {
+    const onToggleCursor = () => toggleCursor();
+    window.addEventListener('anther:toggle-cursor', onToggleCursor);
+    return () => window.removeEventListener('anther:toggle-cursor', onToggleCursor);
+  }, [toggleCursor]);
 
   return (
     <SessionProvider>
@@ -99,16 +120,22 @@ export default function App() {
           className="min-h-screen"
         >
           <div className="text-slate-300 min-h-screen selection:bg-cyan-500 selection:text-black overflow-x-clip flex flex-col">
+            <a href="#main-content" className="skip-link">
+              Skip to main content
+            </a>
             <Navbar />
             <div className="flex-grow flex flex-col">
               <Suspense fallback={<RouteFallback />}>
                 <Routes>
                   <Route path="/" element={<Home />} />
+                  <Route path="/docs" element={<Docs />} />
                   <Route path="/contributors" element={<Contributors />} />
                   <Route path="/donate" element={<Donate />} />
                   <Route path="/contact" element={<Contact />} />
                   <Route path="/login" element={<Login />} />
+                  <Route path="/account" element={<Account />} />
                   <Route path="/releases" element={<Releases />} />
+                  <Route path="/releases/:slug" element={<ReleaseDetail />} />
                   <Route path="/lab" element={<Lab />} />
                   <Route path="/thankyou" element={<ThankYou />} />
                   <Route path="*" element={<NotFound />} />
@@ -123,6 +150,7 @@ export default function App() {
             <ShortcutOverlays />
             <MobileDock />
             <ScrollManager />
+            <Toast />
           </div>
         </ClickSpark>
 

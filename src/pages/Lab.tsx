@@ -1,5 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import AnimatedContent from '../components/AnimatedContent/AnimatedContent';
+import RepoDetailDrawer from '../components/RepoDetailDrawer';
 import SpotlightCard from '../components/SpotlightCard/SpotlightCard';
 import HudBadge from '../components/ui/HudBadge';
 import HudButton from '../components/ui/HudButton';
@@ -20,6 +22,7 @@ import {
   fetchGithubSnapshot,
   languageColor,
   readCachedSnapshot,
+  sizedAvatarUrl,
   type GithubOwner,
   type GithubRepo,
   type GithubSnapshot,
@@ -75,11 +78,12 @@ function OwnerCard({ owner, repos }: { owner: GithubOwner; repos: GithubRepo[] }
           className="shrink-0 rounded-full ring-1 ring-white/10 ring-offset-0 transition hover:ring-cyan-400/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
         >
           <img
-            src={owner.avatarUrl}
+            src={sizedAvatarUrl(owner.avatarUrl, 112)}
             alt=""
             width={56}
             height={56}
             loading="lazy"
+            decoding="async"
             className="h-14 w-14 rounded-full object-cover bg-neutral-900"
           />
         </a>
@@ -88,7 +92,7 @@ function OwnerCard({ owner, repos }: { owner: GithubOwner; repos: GithubRepo[] }
             <HudBadge tone={tone} dot={false}>
               {owner.kind === 'org' ? 'Organization' : 'Developer'}
             </HudBadge>
-            <span className="mono-text text-[10px] uppercase tracking-[0.16em] text-slate-500">
+            <span className="mono-text text-[10px] uppercase tracking-[0.16em] text-slate-400">
               @{owner.login}
             </span>
           </div>
@@ -101,29 +105,23 @@ function OwnerCard({ owner, repos }: { owner: GithubOwner; repos: GithubRepo[] }
         </div>
       </div>
       <dl className="grid grid-cols-3 gap-2 text-center">
-        <div className="hud-chip justify-center py-2" data-tone={tone}>
-          <span className="flex flex-col">
-            <dt className="order-2 mono-text text-[9px] uppercase tracking-[0.14em] text-slate-500">
-              Repos
-            </dt>
-            <dd className="order-1 text-base font-bold text-white">{repos.length}</dd>
-          </span>
+        <div className="hud-chip flex flex-col justify-center py-2" data-tone={tone}>
+          <dt className="order-2 mono-text text-[9px] uppercase tracking-[0.14em] text-slate-400">
+            Repos
+          </dt>
+          <dd className="order-1 text-base font-bold text-white">{repos.length}</dd>
         </div>
-        <div className="hud-chip justify-center py-2" data-tone={tone}>
-          <span className="flex flex-col">
-            <dt className="order-2 mono-text text-[9px] uppercase tracking-[0.14em] text-slate-500">
-              Followers
-            </dt>
-            <dd className="order-1 text-base font-bold text-white">{fmtCount(owner.followers)}</dd>
-          </span>
+        <div className="hud-chip flex flex-col justify-center py-2" data-tone={tone}>
+          <dt className="order-2 mono-text text-[9px] uppercase tracking-[0.14em] text-slate-400">
+            Followers
+          </dt>
+          <dd className="order-1 text-base font-bold text-white">{fmtCount(owner.followers)}</dd>
         </div>
-        <div className="hud-chip justify-center py-2" data-tone={tone}>
-          <span className="flex flex-col">
-            <dt className="order-2 mono-text text-[9px] uppercase tracking-[0.14em] text-slate-500">
-              Languages
-            </dt>
-            <dd className="order-1 text-base font-bold text-white">{langs}</dd>
-          </span>
+        <div className="hud-chip flex flex-col justify-center py-2" data-tone={tone}>
+          <dt className="order-2 mono-text text-[9px] uppercase tracking-[0.14em] text-slate-400">
+            Languages
+          </dt>
+          <dd className="order-1 text-base font-bold text-white">{langs}</dd>
         </div>
       </dl>
       <HudButton
@@ -139,7 +137,13 @@ function OwnerCard({ owner, repos }: { owner: GithubOwner; repos: GithubRepo[] }
   );
 }
 
-function RepoCard({ repo }: { repo: GithubRepo }) {
+function RepoCard({
+  repo,
+  onOpen,
+}: {
+  repo: GithubRepo;
+  onOpen: (repo: GithubRepo) => void;
+}) {
   const tone = toneForOwner(repo.ownerLogin);
   return (
     <SpotlightCard
@@ -152,19 +156,19 @@ function RepoCard({ repo }: { repo: GithubRepo }) {
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="mono-text text-[10px] uppercase tracking-[0.16em] text-slate-500 truncate">
+          <p className="mono-text text-[10px] uppercase tracking-[0.16em] text-slate-400 truncate">
             {repo.ownerLogin}
             <span className="text-cyan-500/70"> / </span>
           </p>
           <h3 className="text-lg font-bold text-white leading-tight break-words">
-            <a
-              href={repo.htmlUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="transition-colors hover:text-cyan-300 focus-visible:outline-none focus-visible:text-cyan-300"
+            <button
+              type="button"
+              onClick={() => onOpen(repo)}
+              className="text-left transition-colors hover:text-cyan-300 focus-visible:outline-none focus-visible:text-cyan-300 focus-visible:underline decoration-cyan-400/60 underline-offset-4"
+              aria-label={`Open details for ${repo.fullName}`}
             >
               {repo.name}
-            </a>
+            </button>
           </h3>
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
@@ -212,15 +216,24 @@ function RepoCard({ repo }: { repo: GithubRepo }) {
             {fmtCount(repo.stars)}
           </span>
           <span className="inline-flex items-center gap-1" title="Forks">
-            <ForkIcon className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
+            <ForkIcon className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
             {fmtCount(repo.forks)}
           </span>
           <span title="Repository size">{fmtSize(repo.sizeKb)}</span>
-          <span className="mono-text text-[10px] uppercase tracking-[0.12em] text-slate-500">
+          <span className="mono-text text-[10px] uppercase tracking-[0.12em] text-slate-400">
             {timeAgo(repo.pushedAt)}
           </span>
         </div>
-        <div className="mt-3 flex items-center gap-2">
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <HudButton
+            type="button"
+            variant="secondary"
+            size="sm"
+            arrow="right"
+            onClick={() => onOpen(repo)}
+          >
+            Details
+          </HudButton>
           <HudButton href={repo.htmlUrl} variant="ghost" size="sm" arrow="external">
             Repository
           </HudButton>
@@ -230,7 +243,7 @@ function RepoCard({ repo }: { repo: GithubRepo }) {
             </HudButton>
           )}
           {repo.license && (
-            <span className="ml-auto mono-text text-[10px] uppercase tracking-[0.12em] text-slate-500">
+            <span className="ml-auto mono-text text-[10px] uppercase tracking-[0.12em] text-slate-400">
               {repo.license}
             </span>
           )}
@@ -265,7 +278,7 @@ function StatStrip({ snapshot }: { snapshot: GithubSnapshot }) {
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5" aria-label="GitHub totals">
         {stats.map((stat) => (
           <div key={stat.label} className="text-center px-2 py-1">
-            <dt className="mono-text text-[9px] sm:text-[10px] uppercase tracking-[0.18em] text-slate-500">
+            <dt className="mono-text text-[9px] sm:text-[10px] uppercase tracking-[0.18em] text-slate-400">
               {stat.label}
             </dt>
             <dd
@@ -278,6 +291,316 @@ function StatStrip({ snapshot }: { snapshot: GithubSnapshot }) {
           </div>
         ))}
       </dl>
+    </HudPanel>
+  );
+}
+
+function pickFeatured(repos: GithubRepo[]): GithubRepo[] {
+  const originals = repos.filter(
+    (r) => !r.fork && !r.archived && r.name !== '.github',
+  );
+  const byRecent = (a: GithubRepo, b: GithubRepo) =>
+    b.pushedAt.localeCompare(a.pushedAt);
+  const featured = [...originals]
+    .filter((r) => r.ownerLogin === 'antheros-technologies')
+    .sort((a, b) => b.stars - a.stars || byRecent(a, b))
+    .slice(0, 3);
+  const seen = new Set(featured.map((r) => r.id));
+  for (const repo of [...originals].sort(
+    (a, b) => b.stars - a.stars || byRecent(a, b),
+  )) {
+    if (featured.length >= 3) break;
+    if (seen.has(repo.id)) continue;
+    featured.push(repo);
+    seen.add(repo.id);
+  }
+  return featured;
+}
+
+function FeaturedProjects({
+  repos,
+  onOpen,
+}: {
+  repos: GithubRepo[];
+  onOpen: (repo: GithubRepo) => void;
+}) {
+  if (!repos.length) return null;
+  return (
+    <section aria-labelledby="featured-heading" className="mb-10">
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <h2
+            id="featured-heading"
+            className="flex items-center gap-2 text-xl font-extrabold tracking-tight text-white"
+          >
+            <StarIcon className="h-4 w-4 text-amber-300" aria-hidden="true" />
+            Pinned &amp; featured
+          </h2>
+          <p className="mt-1 text-sm text-slate-400">
+            Core AntherOS repositories and stand-out projects from the lab.
+          </p>
+        </div>
+        <span className="mono-text text-[10px] uppercase tracking-[0.16em] text-cyan-300/70">
+          Maintainer picks
+        </span>
+      </div>
+      <ul className="grid list-none grid-cols-1 gap-4 p-0 m-0 md:grid-cols-3">
+        {repos.map((repo) => {
+          const tone = toneForOwner(repo.ownerLogin);
+          return (
+            <li key={repo.id} className="h-full">
+              <article
+                className="hud-frame flex h-full flex-col gap-3 rounded-xl border border-neutral-900 bg-neutral-950/50 p-4 sm:p-5"
+                data-featured-repo={repo.fullName}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="mono-text text-[10px] uppercase tracking-[0.14em] text-slate-400 truncate">
+                      {repo.ownerLogin}
+                    </p>
+                    <h3 className="mt-0.5 truncate text-base font-bold text-white">
+                      <button
+                        type="button"
+                        onClick={() => onOpen(repo)}
+                        className="text-left transition-colors hover:text-cyan-300 focus-visible:outline-none focus-visible:text-cyan-300 focus-visible:underline decoration-cyan-400/60 underline-offset-4"
+                        aria-label={`Open details for ${repo.fullName}`}
+                      >
+                        {repo.name}
+                      </button>
+                    </h3>
+                  </div>
+                  <HudBadge tone={tone} dot={false}>
+                    Featured
+                  </HudBadge>
+                </div>
+                <p className="text-sm text-slate-400 leading-relaxed line-clamp-2 min-h-[2.6rem]">
+                  {repo.description || 'No description provided yet.'}
+                </p>
+                <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-400">
+                  {repo.language && (
+                    <span className="inline-flex items-center gap-1.5">
+                      <span
+                        aria-hidden="true"
+                        className="h-2.5 w-2.5 rounded-full"
+                        style={{ backgroundColor: languageColor(repo.language) }}
+                      />
+                      {repo.language}
+                    </span>
+                  )}
+                  <span className="inline-flex items-center gap-1" title="Stars">
+                    <StarIcon className="h-3.5 w-3.5 text-amber-300/90" aria-hidden="true" />
+                    {fmtCount(repo.stars)}
+                  </span>
+                  <span className="mono-text text-[10px] uppercase tracking-[0.12em] text-slate-400">
+                    {timeAgo(repo.pushedAt)}
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <HudButton
+                    type="button"
+                    variant="primary"
+                    size="sm"
+                    arrow="right"
+                    onClick={() => onOpen(repo)}
+                  >
+                    Inspect
+                  </HudButton>
+                  <HudButton
+                    href={repo.htmlUrl}
+                    variant="ghost"
+                    size="sm"
+                    arrow="external"
+                  >
+                    GitHub
+                  </HudButton>
+                </div>
+              </article>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+function LanguageMix({ repos }: { repos: GithubRepo[] }) {
+  const stats = useMemo(() => {
+    const originals = repos.filter((r) => !r.fork && r.language);
+    const counts = new Map<string, number>();
+    for (const repo of originals) {
+      const language = repo.language as string;
+      counts.set(language, (counts.get(language) ?? 0) + 1);
+    }
+    const total = originals.length;
+    const sorted = [...counts.entries()]
+      .map(([name, count]) => ({
+        name,
+        count,
+        percent: total ? (count / total) * 100 : 0,
+      }))
+      .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+    const items = sorted.slice(0, 6);
+    const rest = sorted.slice(6).reduce((sum, item) => sum + item.count, 0);
+    if (rest > 0) {
+      items.push({
+        name: 'Other',
+        count: rest,
+        percent: total ? (rest / total) * 100 : 0,
+      });
+    }
+    return { items, total };
+  }, [repos]);
+
+  return (
+    <HudPanel tone="purple" innerClassName="p-5 sm:p-6 h-full">
+      <div className="flex items-baseline justify-between gap-2">
+        <h2 className="text-base font-bold text-white">Language mix</h2>
+        <span className="mono-text text-[10px] uppercase tracking-[0.14em] text-slate-400">
+          {stats.total} original repos
+        </span>
+      </div>
+      <p className="mt-1 text-xs text-slate-400">
+        By primary language across original repositories.
+      </p>
+      {stats.items.length > 0 ? (
+        <>
+          <div
+            className="mt-4 flex h-2.5 w-full overflow-hidden rounded-full bg-neutral-900"
+            aria-hidden="true"
+          >
+            {stats.items.map((item) => (
+              <span
+                key={item.name}
+                style={{
+                  width: `${Math.max(item.percent, 0.5)}%`,
+                  backgroundColor: languageColor(item.name === 'Other' ? null : item.name),
+                }}
+              />
+            ))}
+          </div>
+          <ul className="mt-4 grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
+            {stats.items.map((item) => (
+              <li
+                key={item.name}
+                className="flex items-center justify-between gap-2 rounded-lg border border-neutral-900/70 bg-neutral-950/40 px-2.5 py-1.5"
+              >
+                <span className="inline-flex min-w-0 items-center gap-1.5 text-slate-200">
+                  <span
+                    aria-hidden="true"
+                    className="h-2.5 w-2.5 shrink-0 rounded-full"
+                    style={{
+                      backgroundColor: languageColor(item.name === 'Other' ? null : item.name),
+                    }}
+                  />
+                  <span className="truncate">{item.name}</span>
+                </span>
+                <span className="mono-text shrink-0 text-[10px] text-slate-400">
+                  {item.count} · {Math.round(item.percent)}%
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <p className="mt-4 text-sm text-slate-400">No language data available.</p>
+      )}
+    </HudPanel>
+  );
+}
+
+function ActivityGraph({ repos }: { repos: GithubRepo[] }) {
+  const activity = useMemo(() => {
+    const now = new Date();
+    const months: {
+      key: string;
+      label: string;
+      fullLabel: string;
+      count: number;
+    }[] = [];
+    const index = new Map<string, number>();
+    for (let i = 11; i >= 0; i -= 1) {
+      const date = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      const key = `${date.getFullYear()}-${date.getMonth()}`;
+      index.set(key, months.length);
+      months.push({
+        key,
+        label: date.toLocaleDateString(undefined, { month: 'short' }),
+        fullLabel: date.toLocaleDateString(undefined, {
+          month: 'long',
+          year: 'numeric',
+        }),
+        count: 0,
+      });
+    }
+    for (const repo of repos) {
+      if (repo.fork) continue;
+      const pushed = new Date(repo.pushedAt);
+      if (Number.isNaN(pushed.getTime())) continue;
+      const idx = index.get(`${pushed.getFullYear()}-${pushed.getMonth()}`);
+      if (idx !== undefined) months[idx].count += 1;
+    }
+    const total = months.reduce((sum, month) => sum + month.count, 0);
+    const max = Math.max(1, ...months.map((month) => month.count));
+    const peak = months.reduce(
+      (best, month) => (month.count > best.count ? month : best),
+      months[0],
+    );
+    return { months, total, max, peak };
+  }, [repos]);
+
+  const summary = `${activity.total} original repositories were last pushed in the past 12 months. Peak ${activity.peak.fullLabel} with ${activity.peak.count}.`;
+
+  return (
+    <HudPanel tone="cyan" innerClassName="p-5 sm:p-6 h-full">
+      <div className="flex items-baseline justify-between gap-2">
+        <h2 className="text-base font-bold text-white">Activity graph</h2>
+        <span className="mono-text text-[10px] uppercase tracking-[0.14em] text-slate-400">
+          Last 12 months
+        </span>
+      </div>
+      <p className="mt-1 text-xs text-slate-400">
+        Original repos grouped by their most recent push.{' '}
+        {activity.total} push{activity.total === 1 ? '' : 'es'} in range.
+      </p>
+      <div className="mt-5" role="img" aria-label={summary}>
+        <div className="flex h-24 items-end gap-1.5">
+          {activity.months.map((month) => {
+            const height =
+              month.count > 0
+                ? Math.max(14, Math.round((month.count / activity.max) * 100))
+                : 4;
+            return (
+              <div
+                key={month.key}
+                className="flex h-full flex-1 flex-col justify-end"
+                title={`${month.fullLabel}: ${month.count} repo${month.count === 1 ? '' : 's'}`}
+              >
+                <span
+                  data-activity-bar={month.count}
+                  className={`w-full rounded-t-sm ${
+                    month.count > 0 ? 'bg-cyan-400/80' : 'bg-neutral-800'
+                  }`}
+                  style={{ height: `${height}%` }}
+                />
+              </div>
+            );
+          })}
+        </div>
+        <div className="mt-1.5 flex gap-1.5" aria-hidden="true">
+          {activity.months.map((month, i) => (
+            <span
+              key={month.key}
+              className="flex-1 text-center mono-text text-[9px] uppercase text-slate-400"
+            >
+              {i % 2 === 0 ? month.label : '\u00A0'}
+            </span>
+          ))}
+        </div>
+      </div>
+      <p className="mt-4 text-[11px] text-slate-400 leading-relaxed">
+        GitHub's public API exposes only the last push per repository, so each repo
+        contributes once to the month it was most recently updated.
+      </p>
     </HudPanel>
   );
 }
@@ -305,6 +628,49 @@ export default function Lab() {
   const [languageFilter, setLanguageFilter] = useState('all');
   const [sort, setSort] = useState<SortKey>('recent');
   const [showForks, setShowForks] = useState(false);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const repoParam = searchParams.get('repo');
+
+  const openRepo = useCallback(
+    (repo: GithubRepo) => {
+      setSearchParams((prev) => {
+        const next = new URLSearchParams(prev);
+        next.set('repo', repo.fullName);
+        return next;
+      });
+    },
+    [setSearchParams],
+  );
+
+  const closeRepo = useCallback(() => {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      next.delete('repo');
+      return next;
+    });
+  }, [setSearchParams]);
+
+  const selectedRepo = useMemo(() => {
+    if (!repoParam) return null;
+    const needle = repoParam.toLowerCase();
+    return (
+      snapshot.repos.find((repo) => repo.fullName.toLowerCase() === needle) ??
+      null
+    );
+  }, [repoParam, snapshot.repos]);
+
+  const featuredRepos = useMemo(
+    () => pickFeatured(snapshot.repos),
+    [snapshot.repos],
+  );
+
+  const hasActiveFilters =
+    query.trim() !== '' || ownerFilter !== 'all' || languageFilter !== 'all';
+  const clearFilters = () => {
+    setQuery('');
+    setOwnerFilter('all');
+    setLanguageFilter('all');
+  };
 
   // Render the snapshot instantly, then refresh live from GitHub.
   useEffect(() => {
@@ -404,15 +770,31 @@ export default function Lab() {
             : live
               ? 'Live data from github.com'
               : 'Snapshot below · refreshing live data…'}
-          <span className="text-slate-600" aria-hidden="true">·</span>
-          <span className="text-slate-500 normal-case tracking-normal">
+          <span className="text-slate-400" aria-hidden="true">·</span>
+          <span className="text-slate-400 normal-case tracking-normal">
             Snapshot {fmtDate(snapshot.generatedAt)}
           </span>
         </p>
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 pb-20 sm:pb-24">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="max-w-7xl mx-auto px-4 sm:px-6 pb-20 sm:pb-24"
+      >
         <StatStrip snapshot={snapshot} />
+
+        <section aria-labelledby="insights-heading" className="mb-10">
+          <h2 id="insights-heading" className="sr-only">
+            Repository insights
+          </h2>
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+            <ActivityGraph repos={snapshot.repos} />
+            <LanguageMix repos={snapshot.repos} />
+          </div>
+        </section>
+
+        <FeaturedProjects repos={featuredRepos} onOpen={openRepo} />
 
         <section aria-labelledby="owners-heading" className="mb-10">
           <h2 id="owners-heading" className="sr-only">
@@ -432,12 +814,12 @@ export default function Lab() {
         <HudPanel tone="cyan" innerClassName="p-4 sm:p-5 mb-8">
           <div className="grid grid-cols-1 gap-3 md:grid-cols-[1fr_auto_auto_auto] md:items-end">
             <div>
-              <label htmlFor="repo-search" className="mono-text block text-[10px] uppercase tracking-[0.18em] text-slate-500 mb-1.5">
+              <label htmlFor="repo-search" className="mono-text block text-[10px] uppercase tracking-[0.18em] text-slate-400 mb-1.5">
                 Search projects
               </label>
               <div className="relative">
                 <SearchIcon
-                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
+                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
                   aria-hidden="true"
                 />
                 <input
@@ -446,12 +828,12 @@ export default function Lab() {
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Search name, description, topic…"
-                  className="w-full rounded-lg border border-neutral-800 bg-neutral-950/70 py-2.5 pl-9 pr-3 text-sm text-slate-200 placeholder:text-slate-600 outline-none focus:border-cyan-400/60 focus:ring-1 focus:ring-cyan-400/40"
+                  className="w-full rounded-lg border border-neutral-800 bg-neutral-950/70 py-2.5 pl-9 pr-3 text-sm text-slate-200 placeholder:text-slate-400 outline-none focus:border-cyan-400/60 focus:ring-1 focus:ring-cyan-400/40"
                 />
               </div>
             </div>
             <div>
-              <label htmlFor="owner-filter" className="mono-text block text-[10px] uppercase tracking-[0.18em] text-slate-500 mb-1.5">
+              <label htmlFor="owner-filter" className="mono-text block text-[10px] uppercase tracking-[0.18em] text-slate-400 mb-1.5">
                 Owner
               </label>
               <div className="relative">
@@ -468,11 +850,11 @@ export default function Lab() {
                     </option>
                   ))}
                 </select>
-                <ChevronDownIcon className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" aria-hidden="true" />
+                <ChevronDownIcon className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
               </div>
             </div>
             <div>
-              <label htmlFor="language-filter" className="mono-text block text-[10px] uppercase tracking-[0.18em] text-slate-500 mb-1.5">
+              <label htmlFor="language-filter" className="mono-text block text-[10px] uppercase tracking-[0.18em] text-slate-400 mb-1.5">
                 Language
               </label>
               <div className="relative">
@@ -489,11 +871,11 @@ export default function Lab() {
                     </option>
                   ))}
                 </select>
-                <ChevronDownIcon className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" aria-hidden="true" />
+                <ChevronDownIcon className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
               </div>
             </div>
             <div>
-              <label htmlFor="repo-sort" className="mono-text block text-[10px] uppercase tracking-[0.18em] text-slate-500 mb-1.5">
+              <label htmlFor="repo-sort" className="mono-text block text-[10px] uppercase tracking-[0.18em] text-slate-400 mb-1.5">
                 Sort by
               </label>
               <div className="relative">
@@ -509,7 +891,7 @@ export default function Lab() {
                     </option>
                   ))}
                 </select>
-                <ChevronDownIcon className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" aria-hidden="true" />
+                <ChevronDownIcon className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
               </div>
             </div>
           </div>
@@ -532,9 +914,18 @@ export default function Lab() {
                 />
               </span>
             </button>
-            <p className="mono-text text-[10px] uppercase tracking-[0.14em] text-slate-500" role="status">
+            <p className="mono-text text-[10px] uppercase tracking-[0.14em] text-slate-400" role="status">
               Showing {visibleRepos.length} of {snapshot.repos.length} repositories
             </p>
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-800 px-2.5 py-1.5 mono-text text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-300 transition-colors hover:border-cyan-400/50 hover:text-cyan-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
+              >
+                <RefreshIcon className="h-3.5 w-3.5" aria-hidden="true" /> Clear filters
+              </button>
+            )}
           </div>
         </HudPanel>
 
@@ -552,7 +943,7 @@ export default function Lab() {
                   once
                   className="h-full"
                 >
-                  <RepoCard repo={repo} />
+                  <RepoCard repo={repo} onOpen={openRepo} />
                 </AnimatedContent>
               </li>
             ))}
@@ -561,30 +952,17 @@ export default function Lab() {
           <HudPanel tone="slate" innerClassName="p-8 sm:p-10 text-center">
             <p className="text-lg font-bold text-white">No projects match those filters</p>
             <p className="mt-2 text-sm text-slate-400">
-              Try a different search term, or clear the owner and language filters.
+              Try a different search term, or clear the owner and language filters above.
             </p>
-            <HudButton
-              type="button"
-              variant="secondary"
-              size="sm"
-              className="mt-5"
-              onClick={() => {
-                setQuery('');
-                setOwnerFilter('all');
-                setLanguageFilter('all');
-              }}
-            >
-              <RefreshIcon className="h-4 w-4" aria-hidden="true" /> Clear filters
-            </HudButton>
           </HudPanel>
         )}
 
         <footer className="mt-12 text-center">
-          <p className="inline-flex flex-wrap items-center justify-center gap-x-2 gap-y-1 mono-text text-[10px] uppercase tracking-[0.16em] text-slate-500">
+          <p className="inline-flex flex-wrap items-center justify-center gap-x-2 gap-y-1 mono-text text-[10px] uppercase tracking-[0.16em] text-slate-400">
             <UsersIcon className="h-3.5 w-3.5 text-cyan-400/70" aria-hidden="true" />
             Data: api.github.com · refreshed automatically
           </p>
-          <p className="mt-2 text-xs text-slate-600">
+          <p className="mt-2 text-xs text-slate-400">
             Last snapshot {generated.toLocaleString()} ·{' '}
             <a
               href="https://github.com/anagh9090"
@@ -620,6 +998,8 @@ export default function Lab() {
           </div>
         </footer>
       </main>
+
+      <RepoDetailDrawer repo={selectedRepo} onClose={closeRepo} />
     </>
   );
 }

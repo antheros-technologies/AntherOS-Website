@@ -3,6 +3,18 @@
     "title": "AntherOS | Next-Gen Linux Gaming Distribution",
     "description": "AntherOS — the Linux workspace built for competitive play. Zero bloat, low latency, full driver integration on a Pop!_OS stability core."
   },
+  "/docs": {
+    "title": "Install Guide | Build AntherOS from Source",
+    "description": "Step-by-step AntherOS install guide — clone AntherOS-Core, transform Pop!_OS, verify checksums, flash with Ventoy or BalenaEtcher, and troubleshoot common issues."
+  },
+  "/releases": {
+    "title": "Release Archive | AntherOS",
+    "description": "AntherOS release history — published GitHub release assets, checksums, legacy builds and the upcoming MK2 iteration."
+  },
+  "/lab": {
+    "title": "AntherOS | The Lab — Everything Anagh Has Built",
+    "description": "Every public project from anagh9090, antheros-technologies and deelum-lang — auto-updated live from GitHub."
+  },
   "/contributors": {
     "title": "AntherOS | Core Development Contributors",
     "description": "Meet the architects and documenters maintaining the AntherOS codebase, kernel components and system documentation."
@@ -20,13 +32,10 @@
     "description": "Sign in to the AntherOS control hub.",
     "noindex": true
   },
-  "/releases": {
-    "title": "Release Archive | AntherOS",
-    "description": "AntherOS release history — previous iteration branches, LTS kernels and legacy architectural builds, with SHA256 verification."
-  },
-  "/lab": {
-    "title": "AntherOS | The Lab — Everything Anagh Has Built",
-    "description": "Every public project from anagh9090, antheros-technologies and deelum-lang — auto-updated live from GitHub."
+  "/account": {
+    "title": "Account | AntherOS Control Hub",
+    "description": "Manage your AntherOS control hub session, profile, password reset and email verification.",
+    "noindex": true
   },
   "/thankyou": {
     "title": "Thank You | AntherOS",

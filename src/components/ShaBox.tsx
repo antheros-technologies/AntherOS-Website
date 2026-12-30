@@ -36,7 +36,7 @@ export default function ShaBox({
       innerClassName="p-3"
     >
       <div className="flex justify-between items-center mb-1.5 gap-2">
-        <span className="text-[10px] font-bold tracking-wider uppercase text-slate-500 font-mono">
+        <span className="text-[10px] font-bold tracking-wider uppercase text-slate-400 font-mono">
           {label}
         </span>
         <span

@@ -1,4 +1,5 @@
-import { Link, useLocation } from 'react-router-dom';
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import AnimatedContent from '../components/AnimatedContent/AnimatedContent';
 import GlitchText from '../components/GlitchText/GlitchText';
 import Meteors from '../components/premium/Meteors';
@@ -6,18 +7,311 @@ import HudBadge from '../components/ui/HudBadge';
 import HudButton from '../components/ui/HudButton';
 import HudPanel from '../components/ui/HudPanel';
 import { AlertTriangleIcon, TerminalIcon } from '../components/ui/icons';
+import { copyToClipboard } from '../lib/browser-actions';
+import { decodedContactEmail } from '../lib/firebase';
+import { formatBytes, RELEASES_SNAPSHOT } from '../lib/releases';
+import { dispatchToast } from '../lib/toast';
 
 const QUICK_ROUTES = [
+  { label: 'Install Guide', to: '/docs' },
   { label: 'Releases', to: '/releases' },
+  { label: 'The Lab', to: '/lab' },
   { label: 'Contributors', to: '/contributors' },
-  { label: 'Donate', to: '/donate' },
   { label: 'Contact', to: '/contact' },
 ] as const;
 
+const ROUTES: Record<string, string> = {
+  home: '/',
+  docs: '/docs',
+  install: '/docs',
+  lab: '/lab',
+  contributors: '/contributors',
+  team: '/contributors',
+  donate: '/donate',
+  contact: '/contact',
+  login: '/login',
+  account: '/account',
+};
+
+const HELP_LINES = [
+  'help                 show this command list',
+  'ls                   list site routes and release pages',
+  'home | docs | lab     navigate to a core node',
+  'releases [id]        open the release archive or a release page',
+  'download [file]      open the latest release asset in a new tab',
+  'copy-email           copy the AntherOS contact email',
+  'github | search <q>  open GitHub org / repository search',
+  'whoami | pwd | date  inspect the diagnostic session',
+  'sudo <cmd>           attempt privileged access (spoiler: denied)',
+  'clear | history      clear output / show command history',
+];
+
+const COMMAND_NAMES = [
+  'help',
+  'ls',
+  'home',
+  'docs',
+  'install',
+  'releases',
+  'download',
+  'copy-email',
+  'github',
+  'search',
+  'whoami',
+  'pwd',
+  'echo',
+  'sudo',
+  'uname',
+  'date',
+  'history',
+  'clear',
+  'cat',
+  'exit',
+];
+
+type LineKind = 'input' | 'out' | 'muted' | 'error';
+
+interface TerminalLine {
+  id: number;
+  kind: LineKind;
+  text: string;
+}
+
+let lineCounter = 0;
+const makeLine = (kind: LineKind, text: string): TerminalLine => ({
+  id: ++lineCounter,
+  kind,
+  text,
+});
+
 export default function NotFound() {
   const { pathname, search } = useLocation();
-
+  const navigate = useNavigate();
   const missingRoute = `${pathname}${search}` || '/';
+  const [lines, setLines] = useState<TerminalLine[]>(() => [
+    makeLine('input', `resolve-route --path "${missingRoute}"`),
+    makeLine('error', '✕ ERR_ROUTE_UNRESOLVED :: no matching node in routing table'),
+    makeLine('muted', '→ registry.lookup() returned no bound address'),
+    makeLine('muted', '→ type "help" to explore available commands'),
+  ]);
+  const [input, setInput] = useState('');
+  const [history, setHistory] = useState<string[]>([]);
+  const [historyIndex, setHistoryIndex] = useState(-1);
+  const outputRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const el = outputRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [lines]);
+
+  const append = (kind: LineKind, ...texts: string[]) => {
+    setLines((prev) => [...prev, ...texts.map((text) => makeLine(kind, text))]);
+  };
+
+  const openExternal = (url: string) => {
+    window.open(url, '_blank', 'noopener,noreferrer');
+  };
+
+  const runCommand = (raw: string) => {
+    const trimmed = raw.trim();
+    if (!trimmed) return;
+
+    setHistory((prev) => [...prev, trimmed]);
+    setHistoryIndex(-1);
+
+    if (trimmed === 'clear') {
+      setLines([]);
+      return;
+    }
+
+    append('input', `guest@antheros:~$ ${trimmed}`);
+
+    const [commandRaw, ...args] = trimmed.split(/\s+/);
+    const command = commandRaw.toLowerCase();
+    const rest = args.join(' ');
+
+    if (ROUTES[command]) {
+      const target = ROUTES[command];
+      append('out', `→ routing to ${target} …`);
+      navigate(target);
+      return;
+    }
+
+    switch (command) {
+      case 'help':
+        append('out', ...HELP_LINES);
+        return;
+      case 'ls':
+        append(
+          'out',
+          '/  /docs  /releases  /lab  /contributors  /donate  /contact  /login  /account',
+          ...RELEASES_SNAPSHOT.releases.map(
+            (release) => `/releases/${release.slug}  (${release.title})`,
+          ),
+        );
+        return;
+      case 'releases':
+      case 'release': {
+        if (!rest) {
+          append('out', '→ routing to /releases …');
+          navigate('/releases');
+          return;
+        }
+        const needle = rest.toLowerCase();
+        const release = RELEASES_SNAPSHOT.releases.find(
+          (item) =>
+            item.slug.toLowerCase() === needle || item.tag.toLowerCase() === needle,
+        );
+        if (!release) {
+          append('error', `release not found: ${rest} — run "ls" to see available releases`);
+          return;
+        }
+        append('out', `→ routing to /releases/${release.slug} …`);
+        navigate(`/releases/${release.slug}`);
+        return;
+      }
+      case 'download': {
+        const needle = rest.toLowerCase();
+        let asset = RELEASES_SNAPSHOT.releases[0]?.assets[0];
+        let release = RELEASES_SNAPSHOT.releases[0];
+        if (needle) {
+          for (const candidate of RELEASES_SNAPSHOT.releases) {
+            const match = candidate.assets.find((item) =>
+              item.name.toLowerCase().includes(needle),
+            );
+            if (match) {
+              asset = match;
+              release = candidate;
+              break;
+            }
+          }
+        }
+        if (!asset || !release) {
+          append('error', 'no published release asset is available right now');
+          return;
+        }
+        append(
+          'out',
+          `→ opening ${asset.name} (${formatBytes(asset.size)}) from ${release.title} in a new tab …`,
+        );
+        openExternal(asset.downloadUrl);
+        return;
+      }
+      case 'copy-email': {
+        void copyToClipboard(decodedContactEmail()).then((ok) => {
+          dispatchToast(ok ? 'Contact email copied' : 'Could not copy contact email');
+          append('out', ok ? '✓ contact email copied to clipboard' : '✕ clipboard access denied');
+        });
+        return;
+      }
+      case 'github':
+        append('out', '→ opening github.com/antheros-technologies …');
+        openExternal('https://github.com/antheros-technologies');
+        return;
+      case 'search': {
+        const query = rest || 'org:antheros-technologies';
+        append('out', `→ searching GitHub for "${query}" …`);
+        openExternal(
+          `https://github.com/search?q=${encodeURIComponent(query)}&type=repositories`,
+        );
+        return;
+      }
+      case 'whoami':
+        append('out', 'guest@antheros.org (unauthenticated diagnostic session)');
+        return;
+      case 'pwd':
+        append('out', missingRoute);
+        return;
+      case 'echo':
+        append('out', rest);
+        return;
+      case 'uname':
+        append('out', 'AntherOS-Web 404-edge route-not-found x86_64 GNU/Linux');
+        return;
+      case 'date':
+        append('out', new Date().toString());
+        return;
+      case 'history':
+        append(
+          'out',
+          ...(history.length ? history.map((item, i) => `${i + 1}  ${item}`) : ['no commands yet']),
+        );
+        return;
+      case 'cat':
+        append(
+          'out',
+          rest.replace(/^\/?etc\/antheros-release$/, '') === ''
+            ? 'AntherOS Website · 404 diagnostic node · https://antheros.org'
+            : `cat: ${rest || 'missing operand'}: No such file or directory`,
+        );
+        return;
+      case 'sudo':
+        append(
+          'error',
+          'guest is not in the sudoers file. This incident has been reported.',
+        );
+        return;
+      case 'exit':
+      case 'logout':
+        append('muted', 'no shell session to exit — type "home" to return to the core node');
+        return;
+      default:
+        append(
+          'error',
+          `command not found: ${commandRaw} — type "help" for available commands`,
+        );
+    }
+  };
+
+  const handleSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    runCommand(input);
+    setInput('');
+    inputRef.current?.focus();
+  };
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      if (!history.length) return;
+      const nextIndex =
+        historyIndex === -1 ? history.length - 1 : Math.max(0, historyIndex - 1);
+      setHistoryIndex(nextIndex);
+      setInput(history[nextIndex] ?? '');
+      return;
+    }
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      if (historyIndex === -1) return;
+      const nextIndex = historyIndex + 1;
+      if (nextIndex >= history.length) {
+        setHistoryIndex(-1);
+        setInput('');
+      } else {
+        setHistoryIndex(nextIndex);
+        setInput(history[nextIndex] ?? '');
+      }
+      return;
+    }
+    if (event.key === 'Tab') {
+      event.preventDefault();
+      const prefix = input.trim().toLowerCase();
+      const matches = prefix
+        ? COMMAND_NAMES.filter((name) => name.startsWith(prefix))
+        : COMMAND_NAMES;
+      if (matches.length > 0) {
+        setInput(prefix === 'releases' || prefix === 'download' || prefix === 'search' ? matches[0] : `${matches[0]} `);
+      }
+    }
+  };
+
+  const lineClass: Record<LineKind, string> = {
+    input: 'text-slate-300',
+    out: 'text-slate-200',
+    muted: 'text-slate-400',
+    error: 'text-red-300',
+  };
 
   return (
     <div className="relative flex flex-col flex-grow overflow-hidden">
@@ -29,7 +323,11 @@ export default function NotFound() {
         style={{ animationDelay: '2s' }}
       />
 
-      <main className="relative z-10 flex-grow flex flex-col items-center justify-center text-center px-4 sm:px-6 pt-12 sm:pt-16 pb-12 sm:pb-16">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="relative z-10 flex-grow flex flex-col items-center justify-center text-center px-4 sm:px-6 pt-12 sm:pt-16 pb-12 sm:pb-16"
+      >
         <AnimatedContent
           distance={24}
           blur={6}
@@ -54,11 +352,9 @@ export default function NotFound() {
             <span className="error-code-ghost" aria-hidden="true">
               404
             </span>
-            <div
-              role="heading"
-              aria-level={1}
+            <h1
               aria-label="404 — Page Not Found"
-              className="error-code"
+              className="error-code m-0"
             >
               <GlitchText
                 mode="slices"
@@ -74,15 +370,16 @@ export default function NotFound() {
               >
                 404
               </GlitchText>
-            </div>
+            </h1>
           </div>
 
           <h2 className="text-xl sm:text-3xl font-extrabold text-white tracking-tight mb-3 text-balance">
             Target Node Missing From Pipeline
           </h2>
           <p className="text-sm sm:text-base text-slate-400 max-w-lg mx-auto mb-8 leading-relaxed">
-            The page environment layout you are trying to sync with does not
-            exist or has been shifted to a clean partition logic block.
+            The page environment layout you are trying to sync with does not exist or has been
+            shifted to a clean partition logic block. Try a command in the diagnostic terminal
+            below.
           </p>
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3 w-full max-w-sm sm:max-w-none mx-auto">
@@ -96,13 +393,13 @@ export default function NotFound() {
               Return to Core Node
             </HudButton>
             <HudButton
-              to="/releases"
+              to="/docs"
               variant="secondary"
               size="lg"
               arrow="none"
               className="w-full sm:w-auto"
             >
-              Open Release Archive
+              Install Guide
             </HudButton>
           </div>
         </AnimatedContent>
@@ -115,7 +412,7 @@ export default function NotFound() {
           threshold={0.12}
           delay={0.1}
           once
-          className="w-full max-w-xl mt-8 sm:mt-10"
+          className="w-full max-w-2xl mt-8 sm:mt-10"
         >
           <HudPanel
             tone="red"
@@ -126,35 +423,64 @@ export default function NotFound() {
               <TerminalIcon className="h-3.5 w-3.5 shrink-0 text-red-300/80" aria-hidden="true" />
               <span className="truncate">antheros://diagnostics</span>
               <span className="ml-auto hidden sm:inline text-red-300/80">
-                TRACE_FAILED
+                TRACE_FAILED · INTERACTIVE
               </span>
             </div>
-            <div className="hud-terminal__body">
-              <p>
-                <span className="text-cyan-400">$</span> resolve-route --path{' '}
-                <span className="text-white break-all">
-                  &quot;{missingRoute}&quot;
-                </span>
-              </p>
-              <p className="text-red-300/90">
-                <span className="text-red-400">✕</span> ERR_ROUTE_UNRESOLVED ::
-                no matching node in routing table
-              </p>
-              <p>
-                <span className="text-slate-500">→</span> registry.lookup()
-                returned no bound address
-              </p>
-              <p>
-                <span className="text-slate-500">→</span> fallback route{' '}
-                <span className="text-cyan-300">core-node</span> is online
-                <span className="hud-cursor" aria-hidden="true" />
-              </p>
+            <div
+              ref={outputRef}
+              role="log"
+              aria-live="polite"
+              aria-label="Diagnostic terminal output"
+              className="hud-terminal__body max-h-72 overflow-y-auto text-left"
+            >
+              {lines.length === 0 ? (
+                <p className="text-slate-400">// terminal cleared — type "help"</p>
+              ) : (
+                lines.map((line) => (
+                  <p
+                    key={line.id}
+                    className={`${lineClass[line.kind]} break-words ${
+                      line.kind === 'input' ? 'text-cyan-300' : ''
+                    }`}
+                  >
+                    {line.text}
+                  </p>
+                ))
+              )}
             </div>
+            <form
+              onSubmit={handleSubmit}
+              className="relative flex items-center gap-2 border-t border-neutral-800/80 bg-[#02050b] px-4 py-3"
+            >
+              <label htmlFor="diagnostic-command" className="shrink-0 text-cyan-400 mono-text text-xs">
+                $
+              </label>
+              <input
+                ref={inputRef}
+                id="diagnostic-command"
+                type="text"
+                value={input}
+                onChange={(event) => setInput(event.target.value)}
+                onKeyDown={handleKeyDown}
+                placeholder="Type a command — try 'help'"
+                autoComplete="off"
+                autoCapitalize="off"
+                spellCheck={false}
+                aria-label="Diagnostic terminal command"
+                className="min-w-0 flex-1 bg-transparent text-xs text-white placeholder:text-slate-400 outline-none mono-text"
+              />
+              <button
+                type="submit"
+                className="shrink-0 rounded-md border border-neutral-800 px-2.5 py-1 mono-text text-[10px] uppercase tracking-[0.12em] text-slate-300 transition-colors hover:border-cyan-400/50 hover:text-cyan-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
+              >
+                Run
+              </button>
+            </form>
           </HudPanel>
         </AnimatedContent>
 
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-[10px] font-mono uppercase tracking-[0.14em] text-slate-500">
-          <span className="text-slate-600">Explore:</span>
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-[10px] font-mono uppercase tracking-[0.14em] text-slate-400">
+          <span className="text-slate-400">Explore:</span>
           {QUICK_ROUTES.map(({ label, to }) => (
             <Link key={to} to={to} className="error-quick-link">
               {label}
@@ -163,13 +489,16 @@ export default function NotFound() {
         </div>
       </main>
 
-      <div className="relative z-10 px-4 sm:px-6 pb-6 max-w-7xl w-full mx-auto flex flex-col sm:flex-row justify-between items-center gap-2 text-center text-[10px] sm:text-[11px] mono-text text-neutral-600 tracking-wider uppercase">
+      <section
+        aria-label="Diagnostic status"
+        className="relative z-10 px-4 sm:px-6 pb-6 max-w-7xl w-full mx-auto flex flex-col sm:flex-row justify-between items-center gap-2 text-center text-[10px] sm:text-[11px] mono-text text-slate-400 tracking-wider uppercase"
+      >
         <div className="inline-flex items-center gap-2">
           <span className="hud-status-dot" data-tone="emerald" aria-hidden="true" />
           System State: Operational
         </div>
         <div>Diagnostic Code: 0x00000194</div>
-      </div>
+      </section>
     </div>
   );
 }

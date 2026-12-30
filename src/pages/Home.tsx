@@ -1,12 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useMemo } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import AnimatedContent from '../components/AnimatedContent/AnimatedContent';
 import Aurora from '../components/Aurora/Aurora';
 import Counter from '../components/Counter/Counter';
 import GradientText from '../components/GradientText/GradientText';
 import LogoLoop, { type LogoItem } from '../components/LogoLoop/LogoLoop';
 import Magnet from '../components/Magnet/Magnet';
-import NotificationBanner from '../components/NotificationBanner';
 import ShaBox from '../components/ShaBox';
 import SplitText from '../components/SplitText/SplitText';
 import SpotlightCard from '../components/SpotlightCard/SpotlightCard';
@@ -17,8 +16,8 @@ import HudPanel from '../components/ui/HudPanel';
 import SectionIntro from '../components/ui/SectionIntro';
 import { TerminalIcon } from '../components/ui/icons';
 import { assetUrl } from '../lib/assets';
-import { ISO_SHA256 } from '../lib/firebase';
 import { useFinePointer, useInView, usePrefersReducedMotion } from '../lib/hooks';
+import { formatBytes, useCoreReleases } from '../lib/releases';
 
 const BRAND_GRADIENT = ['#22d3ee', '#2dd4bf', '#818cf8'];
 const SPOTLIGHT_STYLE = {
@@ -39,7 +38,7 @@ const STACK_ITEMS = [
 ];
 
 const HERO_STATS = [
-  { value: 8.2, decimals: 1, suffix: ' GB', label: 'Base ISO Size', tone: 'cyan' },
+  { value: 5, decimals: 0, suffix: '', label: 'Wallpapers · Pack 1.5', tone: 'cyan' },
   { value: 100, decimals: 0, suffix: '%', label: 'Open Source', tone: 'teal' },
   { value: 1, decimals: 0, suffix: '', label: 'Solo Maintainer', tone: 'purple' },
   { value: 2, decimals: 0, suffix: '', label: 'Active Core Nodes', tone: 'blue' },
@@ -156,16 +155,32 @@ function EnvironmentPreview() {
         </div>
         <div className="bg-black/40 p-2 sm:p-3 md:p-4">
           <div className="border border-neutral-900/80 bg-black shadow-inner">
-            <img
-              src={assetUrl('mockup.png')}
-              alt="AntherOS Custom Desktop Workspace Environment Screenshot"
-              width={1920}
-              height={1080}
-              loading="lazy"
-              decoding="async"
-              draggable={false}
-              className="block h-auto w-full select-none"
-            />
+            <picture>
+              <source
+                type="image/avif"
+                srcSet={[640, 960, 1280, 1920]
+                  .map((w) => `${assetUrl(`mockup-${w}.avif`)} ${w}w`)
+                  .join(', ')}
+                sizes="(min-width: 1280px) 1152px, (min-width: 768px) calc(100vw - 64px), calc(100vw - 40px)"
+              />
+              <source
+                type="image/webp"
+                srcSet={[640, 960, 1280, 1920]
+                  .map((w) => `${assetUrl(`mockup-${w}.webp`)} ${w}w`)
+                  .join(', ')}
+                sizes="(min-width: 1280px) 1152px, (min-width: 768px) calc(100vw - 64px), calc(100vw - 40px)"
+              />
+              <img
+                src={assetUrl('mockup-1280.webp')}
+                alt="AntherOS Custom Desktop Workspace Environment Screenshot"
+                width={1920}
+                height={1080}
+                loading="lazy"
+                decoding="async"
+                draggable={false}
+                className="block h-auto w-full select-none"
+              />
+            </picture>
           </div>
         </div>
         <div className="flex flex-col items-center gap-3 border-t border-neutral-900/70 px-4 pb-5 pt-4 sm:flex-row sm:flex-wrap sm:justify-between sm:px-6 sm:pb-6">
@@ -190,8 +205,8 @@ export default function Home() {
   const reducedMotion = usePrefersReducedMotion();
   const finePointer = useFinePointer();
   const { ref: heroRef, inView: heroInView } = useInView<HTMLElement>('200px');
-  const [downloadCount, setDownloadCount] = useState<number | null>(null);
-  const [countFailed, setCountFailed] = useState(false);
+  const { latest, downloads } = useCoreReleases();
+  const latestAsset = latest?.assets[0];
 
   const stackLogos = useMemo<LogoItem[]>(
     () =>
@@ -210,32 +225,12 @@ export default function Home() {
     [],
   );
 
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const response = await fetch(
-          'https://api.counterapi.dev/v1/antheros_os_distribution/downloads',
-        );
-        if (!response.ok) throw new Error(`HTTP fault: ${response.status}`);
-        const data = await response.json();
-        if (!cancelled) setDownloadCount(Number(data.value));
-      } catch {
-        if (!cancelled) setCountFailed(true);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  const handleDownload = async () => {
-    try {
-      await fetch('https://api.counterapi.dev/v1/antheros_os_distribution/downloads/hit');
-    } catch {
-      /* counter is best-effort, as in the original */
+  const handleDownload = () => {
+    if (!latestAsset) {
+      navigate('/releases');
+      return;
     }
-    window.open('https://dub.sh/download-latest-iso', '_blank');
+    window.open(latestAsset.downloadUrl, '_blank', 'noopener,noreferrer');
     navigate('/thankyou');
   };
 
@@ -248,6 +243,7 @@ export default function Home() {
         style={{ animationDelay: '2s' }}
       />
 
+      <main id="main-content" tabIndex={-1}>
       {/* Header / Hero */}
       <header ref={heroRef} className="relative overflow-hidden text-center">
         <div aria-hidden="true" className="absolute inset-0">
@@ -267,8 +263,13 @@ export default function Home() {
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 pt-12 sm:pt-24 pb-14 sm:pb-20">
           <div className="flex justify-center mb-6">
             <img
-              src={assetUrl('logo.png')}
+              src={assetUrl('logo-256.webp')}
+              srcSet={`${assetUrl('logo-128.webp')} 128w, ${assetUrl('logo-256.webp')} 256w`}
+              sizes="(min-width: 640px) 112px, 80px"
+              width={112}
+              height={112}
               alt="AntherOS Graphic"
+              fetchPriority="high"
               className="h-20 w-20 sm:h-28 sm:w-28 object-contain"
             />
           </div>
@@ -332,14 +333,14 @@ export default function Home() {
               wrapperClassName="w-full sm:w-auto"
             >
               <HudButton
-                to="#download"
-                variant="primary"
+                to="/#download"
+                variant="secondary"
                 size="lg"
                 arrow="right"
-                data-cursor-label="Get ISO"
+                data-cursor-label="Download"
                 className="w-full sm:w-auto"
               >
-                Download ISO Image
+                Download Release
               </HudButton>
             </Magnet>
           </div>
@@ -368,7 +369,7 @@ export default function Home() {
                     intro
                   />
                 </span>
-                <span className="block mt-2 text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500 mono-text">
+                <span className="block mt-2 text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-400 mono-text">
                   {stat.label}
                 </span>
               </div>
@@ -378,7 +379,7 @@ export default function Home() {
       </header>
 
       {/* Core stack marquee */}
-      <section aria-label="AntherOS core stack" className="relative border-y border-neutral-900 bg-neutral-950/40 py-5 overflow-hidden">
+      <section className="relative border-y border-neutral-900 bg-neutral-950/40 py-5 overflow-hidden">
         <LogoLoop
           logos={stackLogos}
           speed={42}
@@ -453,7 +454,7 @@ export default function Home() {
                     <h3 className="text-2xl font-bold text-white mt-4 mb-2">{card.title}</h3>
                     <p className="text-sm sm:text-base text-slate-400 leading-relaxed">{card.body}</p>
                   </div>
-                  <div className="mt-8 border-t border-neutral-900 pt-4 flex items-center gap-2.5 text-xs font-medium text-slate-500 tracking-wider uppercase mono-text">
+                  <div className="mt-8 border-t border-neutral-900 pt-4 flex items-center gap-2.5 text-xs font-medium text-slate-400 tracking-wider uppercase mono-text">
                     <span
                       className="hud-status-dot hud-status-dot--pulse"
                       data-tone={card.badgeTone}
@@ -502,7 +503,10 @@ export default function Home() {
                   Deploy <span className="brand-gradient-text">AntherOS</span> Architecture
                 </h2>
                 <p className="text-sm sm:text-base text-slate-400 max-w-md mx-auto mb-8">
-                  Flash your target nodes safely using Ventoy or BalenaEtcher tooling pipelines. Always back up active partition logic before installation.
+                  Published release assets are delivered from the AntherOS-Core GitHub release
+                  channel. For the current reproducible pipeline, build AntherOS from source on a
+                  clean Pop!_OS installation. Always back up active partitions before flashing
+                  removable media.
                 </p>
                 <div className="mb-6 flex justify-center">
                   <HudBadge
@@ -510,21 +514,15 @@ export default function Home() {
                     ping
                     className="px-4 py-2 text-[11px] sm:text-xs tracking-[0.12em]"
                   >
-                    Global Downloads:{' '}
-                    {countFailed ? (
-                      <span className="text-white font-bold">Online Deployment Matrix</span>
-                    ) : downloadCount !== null ? (
-                      <Counter
-                        value={downloadCount}
-                        fontSize="1em"
-                        fontWeight={700}
-                        textColor="#ffffff"
-                        duration={1.3}
-                        intro
-                      />
-                    ) : (
-                      <span className="text-white font-bold">Loading...</span>
-                    )}
+                    Release Channel Downloads:{' '}
+                    <Counter
+                      value={downloads}
+                      fontSize="1em"
+                      fontWeight={700}
+                      textColor="#ffffff"
+                      duration={1.3}
+                      intro
+                    />
                   </HudBadge>
                 </div>
                 <div className="max-w-md mx-auto">
@@ -532,7 +530,7 @@ export default function Home() {
                     as="button"
                     type="button"
                     onClick={handleDownload}
-                    data-cursor-label="Get ISO"
+                    data-cursor-label="Download"
                     className="w-full font-extrabold text-sm sm:text-base shadow-xl shadow-cyan-500/10"
                     style={{ background: 'linear-gradient(90deg, #06b6d4, #2dd4bf)' }}
                     color="#ffffff"
@@ -548,9 +546,30 @@ export default function Home() {
                     hover="brighten"
                     sparkle
                   >
-                    Download Latest Live ISO Base
+                    {latestAsset ? 'Download Latest Release' : 'Open Release Archive'}
                   </StarBorder>
-                  <div className="mt-4">
+                  {latest && latestAsset && (
+                    <p className="mt-3 text-xs text-slate-400">
+                      Latest:{' '}
+                      <Link
+                        to={`/releases/${latest.slug}`}
+                        className="text-cyan-300 underline-offset-2 hover:underline focus-visible:outline-none focus-visible:text-cyan-200"
+                      >
+                        {latest.title}
+                      </Link>{' '}
+                      · {latestAsset.name} · {formatBytes(latestAsset.size)}
+                    </p>
+                  )}
+                  <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <HudButton
+                      to="/docs"
+                      variant="secondary"
+                      size="md"
+                      arrow="right"
+                      block
+                    >
+                      Install from Source
+                    </HudButton>
                     <HudButton
                       to="/releases"
                       variant="secondary"
@@ -572,7 +591,13 @@ export default function Home() {
                     >
                       Explore GitHub Org
                     </HudButton>
-                    <ShaBox label="Target Node Integrity Key" hash={ISO_SHA256} collapsible />
+                    {latestAsset?.sha256 && (
+                      <ShaBox
+                        label={`${latestAsset.name} SHA-256 · Release ${latest.tag}`}
+                        hash={latestAsset.sha256}
+                        collapsible
+                      />
+                    )}
                   </div>
                 </div>
               </div>
@@ -580,8 +605,7 @@ export default function Home() {
           </SectionReveal>
         </div>
       </section>
-
-      <NotificationBanner />
+      </main>
     </>
   );
 }

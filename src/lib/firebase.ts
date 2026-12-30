@@ -1,9 +1,9 @@
 import { initializeApp, type FirebaseApp } from 'firebase/app';
 
 /**
- * Two Firebase projects exist in the original site and are preserved as-is:
- * - Auth (login.html): antheros-website — email/password + Google sign-in.
- * - Messaging (index.html): anther-website — FCM push notifications.
+ * Firebase Auth project used by the control hub (email/password, Google
+ * sign-in and password reset). The old push-notification project was removed
+ * together with the placeholder FCM banner and its non-existent backend.
  */
 const authConfig = {
   apiKey: 'AIzaSyDl0Jpx9Sw3ejRNBQxwQtw3BYnkUdt55kY',
@@ -15,26 +15,11 @@ const authConfig = {
   measurementId: 'G-1FNZS2NM6C',
 };
 
-const messagingConfig = {
-  apiKey: 'AIzaSyDLVC8hrEetd8ww2YvD7_A-4pHfcHO6i38',
-  authDomain: 'anther-website.firebaseapp.com',
-  projectId: 'anther-website',
-  storageBucket: 'anther-website.firebasestorage.app',
-  messagingSenderId: '43177825449',
-  appId: '1:43177825449:web:6683453fba0359de4585b8',
-};
-
 let authApp: FirebaseApp | undefined;
-let messagingApp: FirebaseApp | undefined;
 
 export function getAuthApp(): FirebaseApp {
   authApp ??= initializeApp(authConfig, 'antheros-auth');
   return authApp;
-}
-
-export function getMessagingApp(): FirebaseApp {
-  messagingApp ??= initializeApp(messagingConfig, 'antheros-messaging');
-  return messagingApp;
 }
 
 /** Contact address, obfuscated exactly like the original contact page. */

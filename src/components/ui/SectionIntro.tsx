@@ -26,7 +26,7 @@ export default function SectionIntro({
           centered ? 'justify-center' : ''
         }`}
       >
-        <span className="text-cyan-400/50">[{index}]</span>
+        <span className="text-cyan-300/80">[{index}]</span>
         <span
           aria-hidden="true"
           className="h-px w-5 bg-gradient-to-r from-transparent to-cyan-400/60"

@@ -1,5 +1,22 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap');
 @import "tailwindcss";
+
+/* Self-hosted variable fonts (latin subset) — no third-party font requests,
+   faster first paint, and cached by the offline PWA shell. */
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-weight: 300 800;
+  font-display: swap;
+  src: url('./assets/fonts/plus-jakarta-sans-latin.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('./assets/fonts/jetbrains-mono-latin.woff2') format('woff2');
+}
 
 @theme {
   --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
@@ -138,6 +155,47 @@ html button:disabled { cursor: not-allowed !important; }
 }
 
 @layer components {
+  /* ---------- Skip link + global toast ---------- */
+  .skip-link {
+    position: fixed;
+    top: 0.75rem;
+    left: 0.75rem;
+    z-index: 200;
+    padding: 0.65rem 1rem;
+    border-radius: 0.5rem;
+    background: #22d3ee;
+    color: #000;
+    font-weight: 800;
+    font-size: 0.8rem;
+    text-decoration: none;
+    transform: translateY(-160%);
+    transition: transform 0.18s ease;
+  }
+  .skip-link:focus-visible {
+    transform: translateY(0);
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+  }
+  .hud-toast {
+    padding: 0.7rem 1rem;
+    border-radius: 0.65rem;
+    border: 1px solid rgb(34 211 238 / 0.35);
+    background: rgb(5 10 20 / 0.96);
+    color: #e2e8f0;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.02em;
+    text-align: center;
+    box-shadow: 0 18px 45px rgb(0 0 0 / 0.55);
+    opacity: 0;
+    transform: translate(-50%, 8px);
+    transition: opacity 0.2s ease, transform 0.2s ease;
+  }
+  .hud-toast--visible {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+
   /* ---------- Gradient text ---------- */
   .brand-gradient-text {
     background: linear-gradient(100deg, #22d3ee 0%, #2dd4bf 45%, #818cf8 100%);
@@ -459,7 +517,7 @@ html button:disabled { cursor: not-allowed !important; }
     font-weight: 600;
     letter-spacing: 0.1em;
     text-transform: uppercase;
-    color: #64748b;
+    color: #94a3b8;
     background: rgb(8 14 26 / 0.6);
     border: 1px solid rgb(148 163 184 / 0.12);
     clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
@@ -543,6 +601,20 @@ html button:disabled { cursor: not-allowed !important; }
     background: #f87171;
     box-shadow: 0 0 10px rgb(248 113 113 / 0.8);
   }
+  .hud-success-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.6rem;
+    padding: 0.7rem 0.85rem;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    line-height: 1.5;
+    color: #6ee7b7;
+    background: rgb(16 185 129 / 0.08);
+    border: 1px solid rgb(52 211 153 / 0.28);
+    clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px);
+    overflow-wrap: anywhere;
+  }
   .hud-divider {
     display: flex;
     align-items: center;
@@ -552,7 +624,7 @@ html button:disabled { cursor: not-allowed !important; }
     font-size: 10px;
     letter-spacing: 0.16em;
     text-transform: uppercase;
-    color: #64748b;
+    color: #94a3b8;
     white-space: nowrap;
   }
   .hud-divider::before,
@@ -734,7 +806,7 @@ html button:disabled { cursor: not-allowed !important; }
     font-weight: 600;
     letter-spacing: 0.16em;
     text-transform: uppercase;
-    color: #64748b;
+    color: #94a3b8;
   }
   .hud-label__index {
     color: rgb(34 211 238 / 0.6);
@@ -759,7 +831,7 @@ html button:disabled { cursor: not-allowed !important; }
     transform: translateY(-50%);
     width: 1.05rem;
     height: 1.05rem;
-    color: #475569;
+    color: #94a3b8;
     pointer-events: none;
     transition: color 0.2s ease;
   }
@@ -786,7 +858,7 @@ html button:disabled { cursor: not-allowed !important; }
     outline: none;
   }
   .hud-input::placeholder {
-    color: #475569;
+    color: #94a3b8;
   }
   .hud-input:-webkit-autofill,
   .hud-input:-webkit-autofill:hover,
@@ -824,7 +896,7 @@ html button:disabled { cursor: not-allowed !important; }
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    color: #64748b;
+    color: #94a3b8;
     background: transparent;
     border: 0;
     cursor: pointer;
@@ -851,7 +923,7 @@ html button:disabled { cursor: not-allowed !important; }
     font-weight: 600;
     letter-spacing: 0.1em;
     text-transform: uppercase;
-    color: #64748b;
+    color: #94a3b8;
     background: rgb(8 14 26 / 0.6);
     border: 1px solid rgb(148 163 184 / 0.12);
     clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
@@ -983,7 +1055,7 @@ html button:disabled { cursor: not-allowed !important; }
     font-family: var(--font-mono);
     font-size: 10px;
     letter-spacing: 0.08em;
-    color: #64748b;
+    color: #94a3b8;
   }
   .hud-terminal__body {
     position: relative;
@@ -1292,7 +1364,7 @@ html button:disabled { cursor: not-allowed !important; }
     font-size: 9px;
     letter-spacing: 0.14em;
     text-transform: uppercase;
-    color: #64748b;
+    color: #94a3b8;
   }
   .hud-meta__value {
     font-family: var(--font-mono);
@@ -1332,7 +1404,7 @@ html button:disabled { cursor: not-allowed !important; }
     font-weight: 600;
     letter-spacing: 0.1em;
     text-transform: uppercase;
-    color: #64748b;
+    color: #94a3b8;
     transition: color 0.2s ease;
   }
   .footer-link:hover {
@@ -1398,7 +1470,7 @@ html button:disabled { cursor: not-allowed !important; }
     font-weight: 600;
     letter-spacing: 0.1em;
     text-transform: uppercase;
-    color: #64748b;
+    color: #94a3b8;
     text-decoration: none;
     -webkit-tap-highlight-color: transparent;
     transition: color 0.2s ease;

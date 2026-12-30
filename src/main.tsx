@@ -8,3 +8,16 @@ createRoot(document.getElementById('root')!).render(
     <App />
   </StrictMode>,
 )
+
+// Register the offline app-shell service worker in production builds.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    const base = import.meta.env.BASE_URL || '/'
+    const swUrl = `${base}sw.js`
+    navigator.serviceWorker
+      .register(swUrl, { scope: base })
+      .catch((error) => {
+        console.warn('[PWA] Service worker registration failed:', error)
+      })
+  })
+}

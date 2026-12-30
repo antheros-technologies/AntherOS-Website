@@ -40,7 +40,11 @@ export default function Contact() {
         style={{ animationDelay: '2s' }}
       />
 
-      <main className="max-w-3xl mx-auto px-4 sm:px-6 pt-12 sm:pt-20 pb-16 sm:pb-20">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="max-w-3xl mx-auto px-4 sm:px-6 pt-12 sm:pt-20 pb-16 sm:pb-20"
+      >
         <AnimatedContent distance={28} blur={6} duration={0.9} ease="power3.out" threshold={0.12} once>
           <div className="flex justify-center mb-6">
             <HudButton to="/" variant="ghost" size="sm" arrow="left">
@@ -87,7 +91,7 @@ export default function Contact() {
                     </svg>
                   </span>
                   <div>
-                    <span className="text-slate-500 font-mono text-[10px] block uppercase tracking-wider">Social Hub &amp; Support</span>
+                    <span className="text-slate-400 font-mono text-[10px] block uppercase tracking-wider">Social Hub &amp; Support</span>
                     <span className="text-white text-sm font-bold">Instagram Direct Matrix</span>
                   </div>
                 </div>

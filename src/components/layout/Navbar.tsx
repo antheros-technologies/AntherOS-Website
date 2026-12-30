@@ -16,12 +16,14 @@ const NAV_LINKS = [
   { label: 'Contributors', to: '/contributors', index: '07' },
   { label: 'Donate', to: '/donate', index: '08' },
   { label: 'Contact Node', to: '/contact', index: '09' },
+  { label: 'Install Guide', to: '/docs', index: '10' },
 ];
 
 const DESKTOP_LINKS = [
   { label: 'About', to: '/#about' },
   { label: 'Architecture', to: '/#features' },
   { label: 'Desktop Preview', to: '/#environment' },
+  { label: 'Install Guide', to: '/docs' },
   { label: 'The Lab', to: '/lab' },
   { label: 'Contributors', to: '/contributors' },
 ];
@@ -129,7 +131,11 @@ export default function Navbar() {
         <div className="max-w-7xl mx-auto flex justify-between items-center gap-3">
           <Link to="/" className="flex items-center space-x-2 sm:space-x-3 group shrink-0">
             <img
-              src={assetUrl('logo.png')}
+              src={assetUrl('logo-128.webp')}
+              srcSet={`${assetUrl('logo-64.webp')} 64w, ${assetUrl('logo-128.webp')} 128w`}
+              sizes="32px"
+              width={32}
+              height={32}
               alt="AntherOS Logo"
               className="logo-blend h-7 w-7 sm:h-8 sm:w-8 object-contain transition-transform duration-300 group-hover:scale-110"
             />
@@ -138,7 +144,7 @@ export default function Navbar() {
             </span>
           </Link>
 
-          <div className="hidden lg:flex items-center gap-6 xl:gap-8 text-sm font-medium">
+          <div className="hidden lg:flex items-center gap-4 xl:gap-7 text-sm font-medium">
             {DESKTOP_LINKS.map((link) => {
               const active = isRouteActive(location.pathname, location.hash, link.to);
               return (
@@ -184,7 +190,7 @@ export default function Navbar() {
               href="https://github.com/antheros-technologies"
               target="_blank"
               rel="noreferrer"
-              className="nav-link hidden md:inline-flex items-center gap-1 text-sm"
+              className="nav-link hidden xl:inline-flex items-center gap-1 text-sm"
             >
               GitHub
               <ArrowUpRightIcon className="w-3.5 h-3.5" />
@@ -193,17 +199,21 @@ export default function Navbar() {
             <div className="hidden md:block shrink-0">
               {user ? (
                 <div className="flex items-center gap-2.5">
-                  <span className="flex items-center gap-2 text-xs font-bold tracking-wider text-slate-400 uppercase mono-text border border-neutral-800 bg-neutral-950/50 px-2 py-1 rounded-lg max-w-[180px]">
+                  <Link
+                    to="/account"
+                    title="Open account"
+                    className="flex items-center gap-2 text-xs font-bold tracking-wider text-slate-300 uppercase mono-text border border-neutral-800 bg-neutral-950/50 px-2 py-1 rounded-lg max-w-[180px] transition-colors hover:border-cyan-400/50 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
+                  >
                     <img
                       src={userAvatarSrc(user)}
-                      alt="Connected Identity"
+                      alt=""
                       className="w-6 h-6 rounded-full object-cover border border-cyan-500/30 bg-neutral-900 shrink-0"
                     />
                     <span className="truncate">
                       {user.name || user.email || 'Authenticated Node'}
                     </span>
-                  </span>
-                  <HudButton variant="danger" size="sm" onClick={logout}>
+                  </Link>
+                  <HudButton variant="danger" size="sm" onClick={() => void logout()}>
                     Disconnect
                   </HudButton>
                 </div>
@@ -283,7 +293,11 @@ export default function Navbar() {
           <div className="flex items-center justify-between pb-5 border-b border-neutral-800/80">
             <span className="flex items-center gap-2.5">
               <img
-                src={assetUrl('logo.png')}
+                src={assetUrl('logo-128.webp')}
+                srcSet={`${assetUrl('logo-64.webp')} 64w, ${assetUrl('logo-128.webp')} 128w`}
+                sizes="28px"
+                width={28}
+                height={28}
                 alt=""
                 className="logo-blend h-7 w-7 object-contain"
               />
@@ -328,7 +342,7 @@ export default function Navbar() {
               className="hud-menu-link"
             >
               <span>
-                <span className="hud-menu-link__index">09</span>
+                <span className="hud-menu-link__index">11</span>
                 GitHub Pipeline
               </span>
               <ArrowUpRightIcon className="w-3.5 h-3.5 opacity-60" />
@@ -339,21 +353,26 @@ export default function Navbar() {
         <div className="space-y-3 pt-5 border-t border-neutral-800/80">
           {user ? (
             <div className="flex items-center justify-between gap-2 bg-neutral-950 border border-neutral-800/80 p-2.5 rounded-xl">
-              <div className="flex items-center space-x-2.5 min-w-0">
+              <Link
+                to="/account"
+                onClick={closeSidebar}
+                className="flex items-center space-x-2.5 min-w-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
+                title="Open account"
+              >
                 <img
                   src={userAvatarSrc(user)}
-                  alt="Connected Identity"
+                  alt=""
                   className="w-8 h-8 rounded-full object-cover border border-cyan-500/30 bg-neutral-900 shrink-0"
                 />
                 <span className="text-xs font-mono text-slate-300 truncate">
                   {user.email || user.name || 'Authenticated Node'}
                 </span>
-              </div>
+              </Link>
               <HudButton
                 variant="danger"
                 size="sm"
                 onClick={() => {
-                  logout();
+                  void logout();
                   closeSidebar();
                 }}
               >

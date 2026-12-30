@@ -139,7 +139,7 @@ function normalizeLicense(license: RawRepo['license']): string | null {
   return value;
 }
 
-async function fetchJson<T>(url: string, signal: AbortSignal): Promise<T> {
+async function fetchJson<T>(url: string, signal?: AbortSignal): Promise<T> {
   const res = await fetch(url, {
     signal,
     headers: { Accept: 'application/vnd.github+json' },
@@ -252,4 +252,61 @@ const LANGUAGE_COLORS: Record<string, string> = {
 export function languageColor(language: string | null): string {
   if (!language) return '#64748b';
   return LANGUAGE_COLORS[language] ?? '#64748b';
+}
+
+/**
+ * GitHub avatars default to huge originals (often 700 KB+). Request the size
+ * we actually render so cards stay light and LCP-friendly.
+ */
+export function sizedAvatarUrl(url: string, size: number): string {
+  if (!url) return url;
+  try {
+    const parsed = new URL(url);
+    parsed.searchParams.set('s', String(size));
+    return parsed.toString();
+  } catch {
+    return url;
+  }
+}
+
+export interface RepoLanguageShare {
+  name: string;
+  bytes: number;
+  percent: number;
+  color: string;
+}
+
+/**
+ * Fetches one repository's language byte breakdown on demand (used by the
+ * Lab detail drawer). Only one request is made when a visitor opens a repo,
+ * keeping the shared unauthenticated GitHub API budget healthy.
+ */
+export async function fetchRepoLanguages(
+  fullName: string,
+  signal?: AbortSignal,
+): Promise<RepoLanguageShare[]> {
+  const url = `${API_BASE}/repos/${fullName
+    .split('/')
+    .map(encodeURIComponent)
+    .join('/')}/languages`;
+  const data = await fetchJson<Record<string, number>>(url, signal);
+  const entries = Object.entries(data).filter(([, bytes]) => bytes > 0);
+  const total = entries.reduce((sum, [, bytes]) => sum + bytes, 0);
+  if (total === 0) return [];
+  return entries
+    .map(([name, bytes]) => ({
+      name,
+      bytes,
+      percent: (bytes / total) * 100,
+      color: languageColor(name),
+    }))
+    .sort((a, b) => b.bytes - a.bytes);
+}
+
+/** Formats a byte count as a compact human-readable size. */
+export function formatBytes(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
+  if (bytes < 1024) return `${Math.round(bytes)} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
