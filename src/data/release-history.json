@@ -1,0 +1,31 @@
+{
+  "note": "Real observations recorded from the GitHub releases API snapshot. History begins with the first recorded snapshot; no earlier values are inferred or fabricated.",
+  "observations": [
+    {
+      "observedAt": "2026-12-30T04:10:40.965Z",
+      "totalDownloads": 21,
+      "releases": [
+        {
+          "tag": "1.5",
+          "downloads": 21,
+          "assets": {
+            "wallpaper.zip": 21
+          }
+        }
+      ]
+    },
+    {
+      "observedAt": "2026-12-31T06:16:59.642Z",
+      "totalDownloads": 31,
+      "releases": [
+        {
+          "tag": "1.5",
+          "downloads": 31,
+          "assets": {
+            "wallpaper.zip": 31
+          }
+        }
+      ]
+    }
+  ]
+}

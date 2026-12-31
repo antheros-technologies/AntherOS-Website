@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import HudButton from '../ui/HudButton';
 import { ReticleIcon } from '../ui/icons';
+import ThemeSwitcher from '../ThemeSwitcher';
 import { assetUrl } from '../../lib/assets';
 
 const FOOTER_LINKS = [
@@ -11,6 +12,7 @@ const FOOTER_LINKS = [
   { label: 'Install Guide', to: '/docs' },
   { label: 'Releases', to: '/releases' },
   { label: 'The Lab', to: '/lab' },
+  { label: 'Wallpapers', to: '/wallpapers' },
   { label: 'Contributors', to: '/contributors' },
   { label: 'Donate', to: '/donate' },
   { label: 'Contact', to: '/contact' },
@@ -70,6 +72,7 @@ export default function Footer({
         </div>
 
         <div className="flex flex-wrap items-center justify-center sm:justify-end gap-3 border-t border-neutral-900/80 pt-5">
+          <ThemeSwitcher />
           {showCursorToggle && onToggleCursor && (
             <button
               type="button"

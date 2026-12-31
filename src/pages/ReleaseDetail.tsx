@@ -1,6 +1,7 @@
 import { Link, useParams } from 'react-router-dom';
 import AnimatedContent from '../components/AnimatedContent/AnimatedContent';
-import CodeBlock from '../components/CodeBlock';
+import Breadcrumbs from '../components/Breadcrumbs';
+import ChecksumVerifier from '../components/ChecksumVerifier';
 import JsonLd from '../components/JsonLd';
 import ShaBox from '../components/ShaBox';
 import HudBadge from '../components/ui/HudBadge';
@@ -78,6 +79,13 @@ export default function ReleaseDetail() {
       />
 
       <header className="relative max-w-5xl mx-auto px-4 sm:px-6 pt-12 sm:pt-20 pb-8 sm:pb-10 w-full">
+        <Breadcrumbs
+          items={[
+            { name: 'Home', path: '/' },
+            { name: 'Releases', path: '/releases/' },
+            { name: release.title, path: `/releases/${release.slug}/` },
+          ]}
+        />
         <HudButton to="/releases" variant="ghost" size="sm" arrow="left" className="mb-6">
           Back to Release Archive
         </HudButton>
@@ -122,6 +130,11 @@ export default function ReleaseDetail() {
                 <p className="text-sm sm:text-base text-slate-300 leading-relaxed whitespace-pre-line">
                   {release.notes ||
                     `No release notes were attached to ${release.name} on GitHub. Download the assets below and verify their checksums before use.`}
+                </p>
+                <p className="mt-3 mono-text text-[10px] uppercase tracking-[0.14em] text-slate-500">
+                  {release.notes
+                    ? 'Notes source: GitHub release body'
+                    : 'No release body on GitHub — fallback notice shown'}
                 </p>
                 {primaryAsset && (
                   <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -217,20 +230,18 @@ export default function ReleaseDetail() {
               )}
             </HudPanel>
 
-            {primaryAsset?.sha256 && (
+            {release.assets.length > 0 && (
               <HudPanel tone="slate" innerClassName="p-5 sm:p-6">
                 <h2 className="flex items-center gap-2 text-base font-bold text-white mb-3">
                   <TerminalIcon className="h-4 w-4 text-cyan-300" aria-hidden="true" />
                   Verify your download
                 </h2>
                 <p className="text-sm text-slate-400 mb-4 leading-relaxed">
-                  Download {primaryAsset.name}, then run the command below. The printed hash
-                  must match the SHA-256 value above, character for character.
+                  Run the checksum command for your downloaded asset, then paste the digest your
+                  terminal prints into the helper below. It compares the value against the
+                  published SHA-256 character for character.
                 </p>
-                <CodeBlock
-                  label="terminal"
-                  code={`sha256sum ${primaryAsset.name}`}
-                />
+                <ChecksumVerifier assets={release.assets} />
               </HudPanel>
             )}
           </div>

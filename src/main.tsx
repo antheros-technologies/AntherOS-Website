@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
+import { initSwUpdate } from './lib/sw-update.ts'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -16,6 +17,10 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
     const swUrl = `${base}sw.js`
     navigator.serviceWorker
       .register(swUrl, { scope: base })
+      .then((registration) => {
+        // Surface a one-click refresh toast when a new worker is waiting.
+        initSwUpdate(registration)
+      })
       .catch((error) => {
         console.warn('[PWA] Service worker registration failed:', error)
       })

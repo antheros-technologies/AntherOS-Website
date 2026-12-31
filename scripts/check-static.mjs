@@ -18,6 +18,15 @@ function read(path) {
 }
 
 const routes = JSON.parse(read('src/data/route-meta.json'));
+const BREADCRUMB_ROUTES = [
+  '/docs',
+  '/releases',
+  '/lab',
+  '/wallpapers',
+  '/contributors',
+  '/donate',
+  '/contact',
+];
 const releasesData = JSON.parse(read('src/data/releases.json'));
 const releases = releasesData.releases ?? [];
 
@@ -44,6 +53,16 @@ check(rootHtml.includes('rel="manifest"'), 'Root shell is missing the PWA manife
 check(rootHtml.includes('rel="alternate" type="application/atom+xml"'), 'Root shell is missing the Atom feed link');
 check(rootHtml.includes('favicon-32.png'), 'Root shell is missing favicon-32');
 check(rootHtml.includes('apple-touch-icon.png'), 'Root shell is missing apple-touch-icon');
+check(
+  rootHtml.includes('"@type": "SoftwareApplication"') &&
+    rootHtml.includes('"@type": "Organization"') &&
+    rootHtml.includes('"@type": "WebSite"'),
+  'Root shell is missing Organization/SoftwareApplication/WebSite JSON-LD',
+);
+check(
+  rootHtml.includes("localStorage.getItem('antherAccent')"),
+  'Root shell is missing the accent bootstrap script',
+);
 
 // ---------------------------------------------------------------------------
 // 3. Route shells
@@ -68,12 +87,22 @@ for (const [route, meta] of Object.entries(routes)) {
   );
   if (route === '/docs') {
     check(html.includes('data-jsonld="docs"'), '/docs: HowTo JSON-LD missing');
+    check(
+      html.includes('data-jsonld="faq"') && html.includes('"@type":"FAQPage"'),
+      '/docs: FAQPage JSON-LD missing from static shell',
+    );
     for (const id of ['step-clone', 'step-flatpaks', 'step-chmod', 'step-build']) {
       check(
         read('src/pages/Docs.tsx').includes(`id="${id}"`),
         `/docs: anchor #${id} referenced by HowTo JSON-LD is missing in Docs.tsx`,
       );
     }
+  }
+  if (BREADCRUMB_ROUTES.includes(route)) {
+    check(
+      html.includes('data-jsonld="breadcrumbs"') && html.includes('"@type":"BreadcrumbList"'),
+      `${route}: BreadcrumbList JSON-LD missing from static shell`,
+    );
   }
 }
 
@@ -92,6 +121,10 @@ for (const release of releases) {
         `/releases/${slug}: title mismatch`,
       );
       check(html.includes('data-jsonld="release"'), `/releases/${slug}: release JSON-LD missing`);
+      check(
+        html.includes('data-jsonld="breadcrumbs"') && html.includes('"@type":"BreadcrumbList"'),
+        `/releases/${slug}: BreadcrumbList JSON-LD missing`,
+      );
       check(
         html.includes(`rel="canonical" href="${SITE_ORIGIN}/releases/${slug}/"`),
         `/releases/${slug}: canonical mismatch`,
@@ -240,6 +273,270 @@ if (existsSync('dist/sw.js')) {
   }
 }
 
+for (const swFile of ['public/sw.js', 'dist/sw.js']) {
+  if (!existsSync(swFile)) continue;
+  const swSrc = read(swFile);
+  check(
+    swSrc.includes("addEventListener('message'") &&
+      swSrc.includes("event.data.type === 'SKIP_WAITING'"),
+    `${swFile}: missing SKIP_WAITING message handler`,
+  );
+  const installStart = swSrc.indexOf("addEventListener('install'");
+  const nextHandlers = [
+    swSrc.indexOf("addEventListener('message'"),
+    swSrc.indexOf("addEventListener('activate'"),
+    swSrc.indexOf("addEventListener('fetch'"),
+  ].filter((index) => index > installStart);
+  const installEnd = nextHandlers.length ? Math.min(...nextHandlers) : swSrc.length;
+  if (installStart >= 0) {
+    const installBlock = swSrc
+      .slice(installStart, installEnd)
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/\/\/[^\n]*/g, '');
+    check(
+      !installBlock.includes('skipWaiting'),
+      `${swFile}: install must not call skipWaiting() automatically`,
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 6b. Search index, release history, wallpapers & docs content
+// ---------------------------------------------------------------------------
+const searchIndexPath = 'src/data/search-index.json';
+check(existsSync(searchIndexPath), 'src/data/search-index.json is missing');
+if (existsSync(searchIndexPath)) {
+  let index = null;
+  try {
+    index = JSON.parse(read(searchIndexPath));
+  } catch {
+    check(false, 'src/data/search-index.json is not valid JSON');
+  }
+  if (index) {
+    const entries = Array.isArray(index.entries) ? index.entries : [];
+    check(entries.length > 0, 'search-index.json has no entries');
+    const ids = new Set();
+    const types = new Set();
+    for (const entry of entries) {
+      check(
+        entry &&
+          typeof entry.id === 'string' &&
+          typeof entry.label === 'string' &&
+          typeof entry.hint === 'string' &&
+          typeof entry.url === 'string' &&
+          entry.url.startsWith('/') &&
+          typeof entry.keywords === 'string',
+        `search-index.json: malformed entry ${JSON.stringify(entry?.id)}`,
+      );
+      if (entry?.id) {
+        check(!ids.has(entry.id), `search-index.json: duplicate id ${entry.id}`);
+        ids.add(entry.id);
+      }
+      if (entry?.type) types.add(entry.type);
+    }
+    for (const type of ['docs', 'release', 'lab', 'wallpaper']) {
+      check(types.has(type), `search-index.json is missing ${type} entries`);
+    }
+  }
+}
+check(
+  existsSync('scripts/build-search-index.mjs'),
+  'scripts/build-search-index.mjs is missing',
+);
+const pkg = JSON.parse(read('package.json'));
+check(
+  typeof pkg.scripts?.build === 'string' &&
+    pkg.scripts.build.includes('build-search-index.mjs'),
+  'package.json build script does not generate the search index',
+);
+
+const historyPath = 'src/data/release-history.json';
+check(existsSync(historyPath), 'src/data/release-history.json is missing');
+if (existsSync(historyPath)) {
+  const history = JSON.parse(read(historyPath));
+  const obs = Array.isArray(history.observations) ? history.observations : [];
+  check(obs.length >= 1, 'release-history.json has no observations');
+  check(
+    typeof history.note === 'string' && history.note.length > 0,
+    'release-history.json is missing its provenance note',
+  );
+  let previousTime = -Infinity;
+  for (const item of obs) {
+    const time = new Date(item.observedAt).getTime();
+    check(Number.isFinite(time), `release-history.json: invalid observedAt ${item.observedAt}`);
+    check(time >= previousTime, 'release-history.json: observations are not chronological');
+    previousTime = time;
+    const releasesList = Array.isArray(item.releases) ? item.releases : [];
+    let sum = 0;
+    for (const rel of releasesList) {
+      const assetSum = Object.values(rel.assets ?? {}).reduce(
+        (total, value) => total + Number(value || 0),
+        0,
+      );
+      check(
+        assetSum === rel.downloads,
+        `release-history.json: ${rel.tag} asset counts do not sum to downloads`,
+      );
+      sum += Number(rel.downloads || 0);
+    }
+    check(
+      sum === item.totalDownloads,
+      'release-history.json: totalDownloads does not match release breakdown',
+    );
+    check(
+      Number.isInteger(item.totalDownloads) && item.totalDownloads >= 0,
+      'release-history.json: totalDownloads must be a non-negative integer',
+    );
+  }
+  const latestSnapshotTotal = releases.reduce(
+    (total, release) =>
+      total + release.assets.reduce((sum, asset) => sum + asset.downloadCount, 0),
+    0,
+  );
+  check(
+    obs[obs.length - 1]?.totalDownloads === latestSnapshotTotal,
+    'release-history.json: latest observation does not match releases.json totals',
+  );
+}
+
+const wallpaperManifestPath = 'src/data/wallpapers.json';
+check(existsSync(wallpaperManifestPath), 'src/data/wallpapers.json is missing');
+if (existsSync(wallpaperManifestPath)) {
+  const manifest = JSON.parse(read(wallpaperManifestPath));
+  const list = Array.isArray(manifest.wallpapers) ? manifest.wallpapers : [];
+  check(list.length >= 1, 'wallpapers.json has no wallpapers');
+  check(
+    typeof manifest.note === 'string' && manifest.note.length > 0,
+    'wallpapers.json is missing its provenance note',
+  );
+  check(
+    typeof manifest.submission?.repoUrl === 'string' &&
+      typeof manifest.submission?.manifestPath === 'string',
+    'wallpapers.json is missing submission metadata',
+  );
+  const seenIds = new Set();
+  for (const item of list) {
+    check(typeof item.id === 'string' && item.id.length > 0, 'wallpaper missing id');
+    check(!seenIds.has(item.id), `wallpaper duplicate id ${item.id}`);
+    seenIds.add(item.id);
+    for (const field of ['title', 'author', 'kind', 'resolution', 'alt']) {
+      check(
+        typeof item[field] === 'string' && item[field].length > 0,
+        `wallpaper ${item.id}: missing ${field}`,
+      );
+    }
+    check(
+      typeof item.width === 'number' && typeof item.height === 'number',
+      `wallpaper ${item.id}: invalid dimensions`,
+    );
+    check(
+      Array.isArray(item.tags) && item.tags.length > 0,
+      `wallpaper ${item.id}: missing tags`,
+    );
+    if (item.kind === 'generated') {
+      check(
+        /generated/i.test(item.author),
+        `wallpaper ${item.id}: generated artwork must be labelled generated`,
+      );
+    }
+    const sources = item.sources ?? {};
+    for (const width of ['640', '1280', '1920']) {
+      const source = sources[width];
+      check(
+        typeof source === 'string' && source.endsWith('.webp'),
+        `wallpaper ${item.id}: missing ${width}width WebP source`,
+      );
+      if (typeof source === 'string') {
+        const rel = source.replace(/^\/+/, '');
+        for (const root of ['public', 'dist']) {
+          const filePath = join(root, rel);
+          check(
+            existsSync(filePath),
+            `wallpaper ${item.id}: missing ${filePath}`,
+          );
+          if (existsSync(filePath)) {
+            const size = statSync(filePath).size;
+            check(
+              size > 1000 && size < 600 * 1024,
+              `wallpaper ${item.id}: ${filePath} has unexpected size ${size}`,
+            );
+          }
+        }
+      }
+    }
+  }
+}
+
+const docsContent = JSON.parse(read('src/data/docs-content.json'));
+check(
+  Array.isArray(docsContent.pipeline) && docsContent.pipeline.length === 6,
+  'docs-content.json: expected 6 pipeline stages',
+);
+for (const stage of docsContent.pipeline ?? []) {
+  check(
+    typeof stage.id === 'string' &&
+      typeof stage.index === 'string' &&
+      typeof stage.title === 'string' &&
+      typeof stage.body === 'string' &&
+      typeof stage.estimateMinutes === 'number' &&
+      stage.estimateMinutes > 0 &&
+      typeof stage.estimateLabel === 'string' &&
+      stage.estimateLabel.length > 0,
+    `docs-content.json: pipeline stage ${stage.id} is incomplete`,
+  );
+}
+check(
+  Array.isArray(docsContent.troubleshooting) && docsContent.troubleshooting.length >= 3,
+  'docs-content.json: expected troubleshooting entries',
+);
+check(
+  Array.isArray(docsContent.faq) && docsContent.faq.length >= 5,
+  'docs-content.json: expected FAQ entries',
+);
+for (const item of docsContent.faq ?? []) {
+  check(
+    typeof item.q === 'string' && item.q.length > 0 && typeof item.a === 'string' && item.a.length > 0,
+    'docs-content.json: FAQ entry missing question or answer',
+  );
+}
+check(
+  read('src/data/build-commands.ts').includes('sudo ./build.sh') &&
+    read('src/data/build-commands.ts').includes('chmod +x build.sh'),
+  'build-commands.ts is missing expected source-build commands',
+);
+
+// ---------------------------------------------------------------------------
+// 6c. Feature source guardrails
+// ---------------------------------------------------------------------------
+const featureChecks = [
+  ['src/pages/Docs.tsx', ['BuildTracker', 'TroubleshootWizard', 'faqJsonLd', 'Copy all build commands', 'Print guide']],
+  ['src/pages/Releases.tsx', ['ReleaseHistory', 'Breadcrumbs']],
+  ['src/pages/ReleaseDetail.tsx', ['ChecksumVerifier', 'Breadcrumbs']],
+  ['src/pages/Wallpapers.tsx', ['Breadcrumbs', 'wallpaperManifest', 'not a community submission']],
+  ['src/components/ShortcutOverlays.tsx', ['searchSite', 'action:theme-']],
+  ['src/pages/NotFound.tsx', ["case 'open'", "case 'neofetch'", "case 'theme'", "case 'search-site'", 'data-terminal-history-menu']],
+  ['src/pages/Lab.tsx', ['useBookmarks', 'data-compare-table', 'data-bookmarks-section', 'data-org-totals']],
+  ['src/components/RepoDetailDrawer.tsx', ['useBookmarks']],
+  ['src/main.tsx', ['initSwUpdate(']],
+  ['src/components/SwUpdateToast.tsx', ['Refresh now', 'applySwUpdate']],
+  ['src/components/layout/Footer.tsx', ['ThemeSwitcher', '/wallpapers']],
+  ['src/lib/accent.ts', ['useSyncExternalStore', 'antherAccent']],
+  ['src/lib/search.ts', ['searchSite']],
+  ['src/lib/structured-data.ts', ['BreadcrumbList', 'FAQPage']],
+  ['src/index.css', ['html[data-accent="amber"]', 'html[data-accent="violet"]', '@media print', 'hud-progress__fill']],
+];
+for (const [file, needles] of featureChecks) {
+  check(existsSync(file), `Missing feature file: ${file}`);
+  if (!existsSync(file)) continue;
+  const content = read(file);
+  for (const needle of needles) {
+    check(content.includes(needle), `${file}: expected to include ${needle}`);
+  }
+}
+for (const file of ['src/lib/bookmarks.ts', 'src/lib/sw-update.ts', 'src/components/ThemeSwitcher.tsx']) {
+  check(existsSync(file), `Missing feature file: ${file}`);
+}
+
 // ---------------------------------------------------------------------------
 // 7. Source guardrails against placeholder services and dead links
 // ---------------------------------------------------------------------------
@@ -252,8 +549,20 @@ const sourceFiles = [
   'src/pages/Login.tsx',
   'src/pages/Account.tsx',
   'src/pages/Lab.tsx',
+  'src/pages/Wallpapers.tsx',
   'src/pages/ThankYou.tsx',
   'src/components/ShortcutOverlays.tsx',
+  'src/components/BuildTracker.tsx',
+  'src/components/ChecksumVerifier.tsx',
+  'src/components/ReleaseHistory.tsx',
+  'src/components/SwUpdateToast.tsx',
+  'src/components/ThemeSwitcher.tsx',
+  'src/components/TroubleshootWizard.tsx',
+  'src/lib/bookmarks.ts',
+  'src/lib/accent.ts',
+  'src/lib/search.ts',
+  'src/lib/sw-update.ts',
+  'src/lib/structured-data.ts',
   'src/components/layout/Navbar.tsx',
   'src/components/layout/Footer.tsx',
   'src/components/RepoDetailDrawer.tsx',
@@ -290,6 +599,7 @@ for (const file of [
   'src/pages/Releases.tsx',
   'src/pages/ReleaseDetail.tsx',
   'src/pages/Lab.tsx',
+  'src/pages/Wallpapers.tsx',
   'src/pages/Contributors.tsx',
   'src/pages/Donate.tsx',
   'src/pages/Contact.tsx',

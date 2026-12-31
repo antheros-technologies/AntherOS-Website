@@ -5,6 +5,8 @@ import HudButton from './ui/HudButton';
 import HudPanel from './ui/HudPanel';
 import {
   ArrowUpRightIcon,
+  BookmarkFilledIcon,
+  BookmarkIcon,
   CloseIcon,
   CopyIcon,
   ForkIcon,
@@ -12,6 +14,7 @@ import {
   TerminalIcon,
 } from './ui/icons';
 import { copyToClipboard, shareOrCopy } from '../lib/browser-actions';
+import { useBookmarks } from '../lib/bookmarks';
 import {
   fetchRepoLanguages,
   formatBytes,
@@ -60,6 +63,7 @@ export default function RepoDetailDrawer({
   const dialogRef = useRef<HTMLDivElement>(null);
   const [languages, setLanguages] = useState<RepoLanguageShare[] | null>(null);
   const [langState, setLangState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
+  const { isBookmarked, toggleBookmark } = useBookmarks();
 
   // Fetch the language byte breakdown once per opened repository.
   useEffect(() => {
@@ -138,6 +142,12 @@ export default function RepoDetailDrawer({
       : repo.ownerLogin === 'deelum-lang'
         ? 'purple'
         : 'teal';
+
+  const bookmarked = isBookmarked(repo.fullName);
+  const handleBookmark = () => {
+    const now = toggleBookmark(repo.fullName);
+    dispatchToast(now ? `${repo.name} bookmarked` : `${repo.name} removed from bookmarks`);
+  };
 
   const fallbackLanguages: RepoLanguageShare[] | null = repo.language
     ? [
@@ -397,6 +407,29 @@ export default function RepoDetailDrawer({
                 </span>
               </HudButton>
             )}
+            <button
+              type="button"
+              aria-pressed={bookmarked}
+              aria-label={
+                bookmarked
+                  ? `Remove bookmark from ${repo.fullName}`
+                  : `Bookmark ${repo.fullName}`
+              }
+              data-drawer-bookmark
+              onClick={handleBookmark}
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 mono-text text-[10px] font-semibold uppercase tracking-[0.12em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 ${
+                bookmarked
+                  ? 'border-cyan-400/60 bg-cyan-400/15 text-white'
+                  : 'border-neutral-800 text-slate-300 hover:border-cyan-400/50 hover:text-cyan-200'
+              }`}
+            >
+              {bookmarked ? (
+                <BookmarkFilledIcon className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : (
+                <BookmarkIcon className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              {bookmarked ? 'Bookmarked' : 'Bookmark'}
+            </button>
             <button
               type="button"
               onClick={() => void handleShare()}

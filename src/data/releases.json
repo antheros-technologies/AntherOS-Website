@@ -1,5 +1,5 @@
 {
-  "snapshotAt": "2026-12-30T04:10:40.965Z",
+  "snapshotAt": "2026-12-31T06:25:10.461Z",
   "repo": "antheros-technologies/AntherOS-Core",
   "releases": [
     {
@@ -15,7 +15,7 @@
         {
           "name": "wallpaper.zip",
           "size": 13367246,
-          "downloadCount": 21,
+          "downloadCount": 31,
           "contentType": "application/zip",
           "downloadUrl": "https://github.com/antheros-technologies/AntherOS-Core/releases/download/1.5/wallpaper.zip",
           "sha256": "1fe008dd05031f02249ee660b5af4b3dc55d6ee20cdd55338c6a63d750f6ccb3"

@@ -12,6 +12,7 @@ import { dirname, join } from 'node:path';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = join(ROOT, 'src', 'data', 'releases.json');
+const HISTORY_OUT = join(ROOT, 'src', 'data', 'release-history.json');
 const REPO = 'antheros-technologies/AntherOS-Core';
 const API = `https://api.github.com/repos/${REPO}/releases?per_page=20`;
 const TOKEN = process.env.GITHUB_TOKEN || process.env.GH_TOKEN || '';
@@ -79,7 +80,54 @@ async function main() {
     releases,
   };
   writeFileSync(OUT, `${JSON.stringify(next, null, 2)}\n`);
-  console.log(`releases.json written: ${releases.length} release(s)`);
+
+  // Record real download-count observations over time. GitHub only exposes the
+  // current count, so each successful snapshot becomes one honest data point.
+  // Identical consecutive observations are not duplicated; no values are
+  // back-filled or estimated.
+  const history = existsSync(HISTORY_OUT)
+    ? JSON.parse(readFileSync(HISTORY_OUT, 'utf8'))
+    : { note: '', observations: [] };
+  const observations = Array.isArray(history.observations) ? history.observations : [];
+  const observation = {
+    observedAt: next.snapshotAt,
+    totalDownloads: releases.reduce(
+      (sum, release) => sum + release.assets.reduce((assetSum, asset) => assetSum + asset.downloadCount, 0),
+      0,
+    ),
+    releases: releases.map((release) => ({
+      tag: release.tag,
+      downloads: release.assets.reduce((sum, asset) => sum + asset.downloadCount, 0),
+      assets: Object.fromEntries(release.assets.map((asset) => [asset.name, asset.downloadCount])),
+    })),
+  };
+  const signature = (item) =>
+    JSON.stringify({
+      totalDownloads: item.totalDownloads,
+      releases: (item.releases ?? []).map((release) => ({
+        tag: release.tag,
+        downloads: release.downloads,
+        assets: release.assets,
+      })),
+    });
+  const last = observations[observations.length - 1];
+  if (!last || signature(last) !== signature(observation)) {
+    observations.push(observation);
+  } else {
+    // Refresh the timestamp of the latest identical baseline only when it is
+    // the very first observation; otherwise keep the original observation time.
+    if (observations.length === 1) observations[0] = observation;
+  }
+  const nextHistory = {
+    note:
+      history.note ||
+      'Real observations recorded from the GitHub releases API snapshot. History begins with the first recorded snapshot; no earlier values are inferred or fabricated.',
+    observations: observations.slice(-365),
+  };
+  writeFileSync(HISTORY_OUT, `${JSON.stringify(nextHistory, null, 2)}\n`);
+  console.log(
+    `releases.json written: ${releases.length} release(s); release-history.json: ${nextHistory.observations.length} observation(s)`,
+  );
 }
 
 main().catch((error) => {

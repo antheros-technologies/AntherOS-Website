@@ -1,0 +1,62 @@
+{
+  "manifestVersion": 1,
+  "note": "Static PR-managed wallpaper manifest. Entries marked generated are original AntherOS HUD artwork created for this site; no community submissions have been fabricated or published yet.",
+  "submission": {
+    "repoUrl": "https://github.com/antheros-technologies/AntherOS-Website",
+    "manifestPath": "src/data/wallpapers.json",
+    "assetsDir": "public/wallpapers/"
+  },
+  "wallpapers": [
+    {
+      "id": "event-horizon",
+      "title": "Event Horizon",
+      "author": "AntherOS (generated)",
+      "kind": "generated",
+      "resolution": "1920×1080",
+      "width": 1920,
+      "height": 1080,
+      "accent": "cyan",
+      "tags": ["grid", "orbit", "dark"],
+      "alt": "Original HUD wallpaper with glowing cyan orbital rings over a dark perspective grid.",
+      "sources": {
+        "640": "wallpapers/event-horizon-640.webp",
+        "1280": "wallpapers/event-horizon-1280.webp",
+        "1920": "wallpapers/event-horizon-1920.webp"
+      }
+    },
+    {
+      "id": "solar-flare",
+      "title": "Solar Flare",
+      "author": "AntherOS (generated)",
+      "kind": "generated",
+      "resolution": "1920×1080",
+      "width": 1920,
+      "height": 1080,
+      "accent": "amber",
+      "tags": ["amber", "horizon", "terminal"],
+      "alt": "Original HUD wallpaper showing a glowing amber horizon and circular terminal rings.",
+      "sources": {
+        "640": "wallpapers/solar-flare-640.webp",
+        "1280": "wallpapers/solar-flare-1280.webp",
+        "1920": "wallpapers/solar-flare-1920.webp"
+      }
+    },
+    {
+      "id": "violet-signal",
+      "title": "Violet Signal",
+      "author": "AntherOS (generated)",
+      "kind": "generated",
+      "resolution": "1920×1080",
+      "width": 1920,
+      "height": 1080,
+      "accent": "violet",
+      "tags": ["signal", "waves", "violet"],
+      "alt": "Original HUD wallpaper with violet signal waves flowing around a glowing orb.",
+      "sources": {
+        "640": "wallpapers/violet-signal-640.webp",
+        "1280": "wallpapers/violet-signal-1280.webp",
+        "1920": "wallpapers/violet-signal-1920.webp"
+      }
+    }
+  ]
+}

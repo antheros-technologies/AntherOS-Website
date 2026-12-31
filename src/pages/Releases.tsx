@@ -1,5 +1,7 @@
 import { Link } from 'react-router-dom';
 import AnimatedContent from '../components/AnimatedContent/AnimatedContent';
+import Breadcrumbs from '../components/Breadcrumbs';
+import ReleaseHistory from '../components/ReleaseHistory';
 import ShaBox from '../components/ShaBox';
 import HudBadge from '../components/ui/HudBadge';
 import HudButton from '../components/ui/HudButton';
@@ -29,6 +31,12 @@ export default function Releases() {
       />
 
       <header className="relative max-w-5xl mx-auto px-4 sm:px-6 pt-12 sm:pt-20 pb-10 sm:pb-12 w-full">
+        <Breadcrumbs
+          items={[
+            { name: 'Home', path: '/' },
+            { name: 'Releases', path: '/releases/' },
+          ]}
+        />
         <HudButton to="/" variant="ghost" size="sm" arrow="left" className="mb-6">
           Return to Core Node
         </HudButton>
@@ -261,6 +269,8 @@ export default function Releases() {
             </HudPanel>
           )}
         </section>
+
+        <ReleaseHistory releases={releases} />
 
         {/* ANTHEROS MK1 (Legacy reference) */}
         <AnimatedContent distance={28} blur={6} duration={0.9} ease="power3.out" threshold={0.12} delay={0.08} once>

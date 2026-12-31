@@ -69,9 +69,16 @@ self.addEventListener('install', (event) => {
           if (response.ok) await cache.put(url, response);
         }),
       );
-      await self.skipWaiting();
+      // Do not skipWaiting automatically: the page shows an update toast and
+      // posts SKIP_WAITING when the visitor chooses to refresh.
     })(),
   );
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener('activate', (event) => {

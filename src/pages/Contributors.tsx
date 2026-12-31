@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import AnimatedContent from '../components/AnimatedContent/AnimatedContent';
+import Breadcrumbs from '../components/Breadcrumbs';
 import ContributorProfileModal from '../components/ContributorProfileModal';
 import SpotlightCard from '../components/SpotlightCard/SpotlightCard';
 import TextType from '../components/TextType/TextType';
@@ -25,7 +26,15 @@ export default function Contributors() {
         style={{ animationDelay: '2s' }}
       />
 
-      <header className="max-w-7xl mx-auto px-4 sm:px-6 pt-14 sm:pt-20 pb-10 sm:pb-12 text-center">
+      <header className="max-w-7xl mx-auto px-4 sm:px-6 pt-10 sm:pt-16 pb-10 sm:pb-12 text-center">
+        <div className="flex justify-center">
+          <Breadcrumbs
+            items={[
+              { name: 'Home', path: '/' },
+              { name: 'Contributors', path: '/contributors/' },
+            ]}
+          />
+        </div>
         <HudButton to="/" variant="ghost" size="sm" arrow="left" className="mb-5">
           Return to Main Operations Terminal
         </HudButton>

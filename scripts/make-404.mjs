@@ -8,7 +8,8 @@
 //  3. Writes dist/404.html (GitHub Pages SPA fallback) with 404 meta + noindex.
 //  4. Writes dist/sitemap.xml (indexable routes + release pages) and the
 //     dist/releases.xml Atom feed.
-//  5. Injects JSON-LD for docs (HowTo) and release detail pages.
+//  5. Injects JSON-LD for docs (HowTo + FAQPage), release detail pages and
+//     BreadcrumbList trails for content routes.
 import {
   mkdirSync,
   readFileSync,
@@ -26,6 +27,47 @@ const releasesData = existsSync(releasesPath)
   ? JSON.parse(readFileSync(releasesPath, 'utf8'))
   : { snapshotAt: new Date().toISOString(), repo: '', releases: [] };
 const releases = releasesData.releases ?? [];
+const docsContent = existsSync('src/data/docs-content.json')
+  ? JSON.parse(readFileSync('src/data/docs-content.json', 'utf8'))
+  : { faq: [] };
+
+const ROUTE_BREADCRUMBS = {
+  '/docs': 'Install Guide',
+  '/releases': 'Releases',
+  '/lab': 'The Lab',
+  '/wallpapers': 'Wallpapers',
+  '/contributors': 'Contributors',
+  '/donate': 'Donate',
+  '/contact': 'Contact',
+};
+
+function breadcrumbJsonLd(items) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: items.map((item, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      name: item.name,
+      item: `${SITE_ORIGIN}${item.path}`,
+    })),
+  };
+}
+
+function faqJsonLd(faq) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faq.map((item) => ({
+      '@type': 'Question',
+      name: item.q,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: item.a,
+      },
+    })),
+  };
+}
 
 const escapeHtml = (value) =>
   value
@@ -170,7 +212,21 @@ for (const [route, meta] of Object.entries(routes)) {
   const clean = route.replace(/^\/+|\/+$/g, '');
   const url = `${SITE_ORIGIN}/${clean}/`;
   let html = applyMeta(shell, meta, url, { noindex: Boolean(meta.noindex) });
-  if (route === '/docs') html = injectJsonLd(html, 'docs', DOCS_HOWTO);
+  if (route === '/docs') {
+    html = injectJsonLd(html, 'docs', DOCS_HOWTO);
+    const faq = docsContent.faq ?? [];
+    if (faq.length > 0) html = injectJsonLd(html, 'faq', faqJsonLd(faq));
+  }
+  if (ROUTE_BREADCRUMBS[route] && !meta.noindex) {
+    html = injectJsonLd(
+      html,
+      'breadcrumbs',
+      breadcrumbJsonLd([
+        { name: 'Home', path: '/' },
+        { name: ROUTE_BREADCRUMBS[route], path: `${route.replace(/\/+$/, '')}/` },
+      ]),
+    );
+  }
   const outPath = join('dist', clean, 'index.html');
   mkdirSync(dirname(outPath), { recursive: true });
   writeFileSync(outPath, html);
@@ -190,6 +246,15 @@ for (const release of releases) {
     const url = `${SITE_ORIGIN}${routePath}/`;
     let html = applyMeta(shell, meta, url, { noindex: Boolean(release.isPrerelease) });
     html = injectJsonLd(html, 'release', releaseJsonLd(release));
+    html = injectJsonLd(
+      html,
+      'breadcrumbs',
+      breadcrumbJsonLd([
+        { name: 'Home', path: '/' },
+        { name: 'Releases', path: '/releases/' },
+        { name: release.title, path: `/releases/${slug}/` },
+      ]),
+    );
     const outPath = join('dist', 'releases', slug, 'index.html');
     mkdirSync(dirname(outPath), { recursive: true });
     writeFileSync(outPath, html);
@@ -216,6 +281,7 @@ const PRIORITIES = {
   '/docs': '0.8',
   '/releases': '0.8',
   '/lab': '0.8',
+  '/wallpapers': '0.6',
   '/contributors': '0.7',
   '/donate': '0.6',
   '/contact': '0.5',
@@ -225,6 +291,7 @@ const FREQUENCIES = {
   '/docs': 'monthly',
   '/releases': 'weekly',
   '/lab': 'weekly',
+  '/wallpapers': 'monthly',
   '/contributors': 'monthly',
   '/donate': 'monthly',
   '/contact': 'yearly',
@@ -335,5 +402,5 @@ if (existsSync(swPath)) {
 }
 
 console.log(
-  `dist/404.html written; ${written} static route HTML files generated; sitemap.xml and releases.xml written; ${buildAssets.length} assets injected into sw.js`,
+  `dist/404.html written; ${written} static route HTML files generated; sitemap.xml and releases.xml written; JSON-LD (HowTo, FAQPage, BreadcrumbList, release) injected; ${buildAssets.length} assets injected into sw.js`,
 );

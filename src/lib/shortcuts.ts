@@ -32,6 +32,7 @@ export const SHORTCUT_DESTINATIONS: ShortcutDestination[] = [
   { label: 'Releases', to: '/releases', hint: 'Release archive & checksums', keywords: 'releases versions changelog sha256 archive' },
   { label: 'Wallpaper Pack 1.5', to: '/releases/1.5', hint: 'Release detail, assets & SHA-256', keywords: 'release 1.5 wallpaper pack asset download checksum' },
   { label: 'The Lab', to: '/lab', hint: 'All of Anagh’s GitHub work', keywords: 'lab repos portfolio github projects deelum' },
+  { label: 'Wallpapers', to: '/wallpapers', hint: 'Original HUD wallpaper gallery', keywords: 'wallpapers gallery desktop backgrounds images webp wallpapers' },
   { label: 'Contributors', to: '/contributors', hint: 'Team dossiers', keywords: 'contributors team people anagh' },
   { label: 'Donate', to: '/donate', hint: 'Fund the project', keywords: 'donate support fund coffee sponsor' },
   { label: 'Contact Node', to: '/contact', hint: 'Reach the team', keywords: 'contact email message support' },
@@ -60,6 +61,7 @@ export const NUMBER_JUMPS: Record<string, string> = {
 export const GO_SEQUENCES: Record<string, string> = {
   h: '/',
   l: '/lab',
+  w: '/wallpapers',
   c: '/contributors',
   r: '/releases',
   d: '/donate',
@@ -67,6 +69,17 @@ export const GO_SEQUENCES: Record<string, string> = {
   e: '/#environment',
   i: '/docs',
 };
+
+/**
+ * Opens the quick-jump palette pre-filled with a site-wide search query.
+ * Used by the 404 terminal's `find` / site-search bridge and other overlays.
+ */
+export function openSiteSearch(query: string): void {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(
+    new CustomEvent('anther:open-palette', { detail: { query } }),
+  );
+}
 
 const EDITABLE_TAGS = new Set(['INPUT', 'TEXTAREA', 'SELECT']);
 

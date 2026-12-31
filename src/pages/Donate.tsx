@@ -1,4 +1,5 @@
 import AnimatedContent from '../components/AnimatedContent/AnimatedContent';
+import Breadcrumbs from '../components/Breadcrumbs';
 import GlareHover from '../components/GlareHover/GlareHover';
 import HudBadge from '../components/ui/HudBadge';
 import HudButton from '../components/ui/HudButton';
@@ -18,6 +19,14 @@ export default function Donate() {
         tabIndex={-1}
         className="max-w-3xl mx-auto px-4 sm:px-6 pt-12 sm:pt-16 pb-16 sm:pb-24 text-center w-full"
       >
+        <div className="flex justify-center">
+          <Breadcrumbs
+            items={[
+              { name: 'Home', path: '/' },
+              { name: 'Donate', path: '/donate/' },
+            ]}
+          />
+        </div>
         <div className="flex justify-center mb-6">
           <HudButton to="/" variant="ghost" size="sm" arrow="left">
             Return to Core Node

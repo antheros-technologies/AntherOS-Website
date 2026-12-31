@@ -1,0 +1,156 @@
+{
+  "sections": [
+    {
+      "id": "requirements",
+      "index": "01",
+      "eyebrow": "Prerequisites",
+      "title": "What you need before starting",
+      "keywords": "prerequisites requirements Pop!_OS 22.04 COSMIC sudo apt flatpak network internet clean install backup"
+    },
+    {
+      "id": "build",
+      "index": "02",
+      "eyebrow": "Step-by-step",
+      "title": "Build AntherOS from source",
+      "keywords": "build steps clone git chmod build.sh flatpaks export manifest terminal commands"
+    },
+    {
+      "id": "pipeline",
+      "index": "03",
+      "eyebrow": "Execution pipeline",
+      "title": "What build.sh changes",
+      "keywords": "pipeline stages wallpapers plymouth initramfs COSMIC skel APT packages flatpak cache cleanup"
+    },
+    {
+      "id": "iso",
+      "index": "04",
+      "eyebrow": "Optical / USB media",
+      "title": "If you have an AntherOS ISO",
+      "keywords": "iso flash usb ventoy balenaetcher checksum sha256 boot firmware"
+    },
+    {
+      "id": "troubleshooting",
+      "index": "05",
+      "eyebrow": "Troubleshooting",
+      "title": "Common failures and fixes",
+      "keywords": "troubleshooting errors fix permission denied dpkg lock flatpak network boot splash decision tree"
+    },
+    {
+      "id": "faq",
+      "index": "06",
+      "eyebrow": "FAQ",
+      "title": "Questions from the field",
+      "keywords": "faq questions answers iso ubuntu distro data loss interrupted open source checksum flatpak"
+    }
+  ],
+  "troubleshooting": [
+    {
+      "id": "permission-denied",
+      "problem": "Permission denied: ./build.sh",
+      "fix": "Grant execute permission in the source directory before running the script again.",
+      "command": "chmod +x build.sh"
+    },
+    {
+      "id": "apt-lock",
+      "problem": "Could not get lock /var/lib/dpkg/lock-frontend",
+      "fix": "Another APT process is still running, or a background update is finishing. Wait for it to complete, or reboot and run sudo ./build.sh again."
+    },
+    {
+      "id": "flatpak-remote",
+      "problem": "Flatpak remote flathub is missing",
+      "fix": "Add the Flathub remote once, then re-run the build script.",
+      "command": "flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo"
+    },
+    {
+      "id": "network-errors",
+      "problem": "Network or download errors during APT/Flatpak stages",
+      "fix": "Check your connection and DNS, then re-run the script. Completed stages are safe to repeat."
+    },
+    {
+      "id": "plymouth-unchanged",
+      "problem": "Boot splash has not changed after the build",
+      "fix": "Make sure the pipeline finished cleanly and then rebuild the initramfs, or reboot after the script completes.",
+      "command": "sudo update-initramfs -u"
+    }
+  ],
+  "faq": [
+    {
+      "q": "Where can I download an AntherOS ISO?",
+      "a": "AntherOS-Core currently ships as a reproducible transformation pipeline rather than pre-baked ISO files. Any published release assets are listed on the Releases page. Historical MK1 ISO metadata is kept there for reference, but the MK1 binary is not currently mirrored on GitHub."
+    },
+    {
+      "q": "Can I run the build script on Ubuntu or another distro?",
+      "a": "The pipeline is written for Pop!_OS with the COSMIC desktop and is not supported on other distributions. Package names, COSMIC configuration paths and Plymouth assets assume Pop!_OS."
+    },
+    {
+      "q": "Will the transformation erase my files?",
+      "a": "The script changes system packages, boot assets and desktop defaults, and APT reconciliation can remove packages listed in removed_packages.txt. Back up your data and use a fresh Pop!_OS installation when possible."
+    },
+    {
+      "q": "What do I do if the build script stops partway through?",
+      "a": "Read the last error in the terminal. Most failures come from a missing flatpak remote, an interrupted apt lock or no network connection. Fix the issue, then re-run sudo ./build.sh — the stages are safe to repeat."
+    },
+    {
+      "q": "Is the Flatpak export step required?",
+      "a": "No. The Flatpak export step is optional and only customises flatpaks.txt with apps already installed on your machine. You can skip it and continue to chmod +x build.sh."
+    },
+    {
+      "q": "How do I verify a release download?",
+      "a": "Open the release detail page for the published GitHub release, copy the provided SHA-256 command and run it against the downloaded file. The checksum helper on that page can compare a pasted hash and confirm whether it matches the published value."
+    },
+    {
+      "q": "Is AntherOS open source?",
+      "a": "Yes. AntherOS-Core source scripts and configuration are released under GPL-3.0, built on top of Pop!_OS and the COSMIC desktop environment."
+    }
+  ],
+  "pipeline": [
+    {
+      "id": "wallpapers",
+      "index": "01",
+      "title": "Wallpaper deployment",
+      "body": "Replaces backgrounds in /usr/share/backgrounds/cosmic/ with the curated AntherOS wallpaper suite.",
+      "estimateMinutes": 1,
+      "estimateLabel": "~1 min"
+    },
+    {
+      "id": "plymouth",
+      "index": "02",
+      "title": "Plymouth boot theme",
+      "body": "Installs the anther-default splash theme into /usr/share/plymouth/themes/ and regenerates initramfs.",
+      "estimateMinutes": 1,
+      "estimateLabel": "~1 min"
+    },
+    {
+      "id": "cosmic",
+      "index": "03",
+      "title": "Desktop overrides",
+      "body": "Deploys COSMIC profiles into /etc/skel/.config/cosmic/ so new users inherit consistent defaults.",
+      "estimateMinutes": 1,
+      "estimateLabel": "<1 min"
+    },
+    {
+      "id": "apt",
+      "index": "04",
+      "title": "APT reconciliation",
+      "body": "Purges packages listed in removed_packages.txt, then installs everything in installed_packages.txt.",
+      "estimateMinutes": 5,
+      "estimateLabel": "3–8 min"
+    },
+    {
+      "id": "flatpak",
+      "index": "05",
+      "title": "Flatpak deployment",
+      "body": "Ensures the Flathub remote is active and installs applications listed in flatpaks.txt system-wide.",
+      "estimateMinutes": 4,
+      "estimateLabel": "2–6 min"
+    },
+    {
+      "id": "cleanup",
+      "index": "06",
+      "title": "Cache cleanup",
+      "body": "Runs autoremove and clears temporary APT archives to leave a clean system state.",
+      "estimateMinutes": 1,
+      "estimateLabel": "<1 min"
+    }
+  ]
+}

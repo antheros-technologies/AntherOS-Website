@@ -90,6 +90,71 @@ test.describe('quick-jump palette & shortcuts', () => {
     await expect(page.locator('.hud-toast')).toContainText(/Reticle cursor/);
   });
 
+  test('site search finds docs, releases, Lab and wallpapers', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('main#main-content')).toBeVisible({ timeout: 15_000 });
+
+    await page.keyboard.press('Control+k');
+    const dialog = page.getByRole('dialog', { name: /Quick jump/i });
+    const input = dialog.getByRole('combobox');
+
+    await input.fill('What build.sh changes');
+    const docsResult = dialog.getByRole('option', { name: /What build\.sh changes — Docs/i });
+    await expect(docsResult).toBeVisible();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/\/docs#pipeline$/);
+    await expect(page.locator('#pipeline')).toBeVisible();
+
+    await page.keyboard.press('Control+k');
+    await page
+      .getByRole('dialog', { name: /Quick jump/i })
+      .getByRole('combobox')
+      .fill('Event Horizon');
+    const wallpaperResult = page
+      .getByRole('dialog', { name: /Quick jump/i })
+      .getByRole('option', { name: /Event Horizon — Wallpapers/i });
+    await expect(wallpaperResult).toBeVisible();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/\/wallpapers#event-horizon$/);
+    await expect(page.locator('#event-horizon')).toBeVisible();
+
+    await page.keyboard.press('Control+k');
+    await page
+      .getByRole('dialog', { name: /Quick jump/i })
+      .getByRole('combobox')
+      .fill('AntherOS Wallpaper Pack 1.5');
+    const releaseResult = page
+      .getByRole('dialog', { name: /Quick jump/i })
+      .getByRole('option', { name: /^AntherOS Wallpaper Pack 1\.5 — Release/ });
+    await expect(releaseResult).toBeVisible();
+    await releaseResult.click();
+    await expect(page).toHaveURL(/\/releases\/1\.5$/);
+  });
+
+  test('accent themes switch via footer and palette and persist', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('main#main-content')).toBeVisible({ timeout: 15_000 });
+    const html = page.locator('html');
+    await expect(html).toHaveAttribute('data-accent', 'cyan');
+
+    await page.getByRole('button', { name: 'Amber accent theme' }).click();
+    await expect(html).toHaveAttribute('data-accent', 'amber');
+    expect(await page.evaluate(() => localStorage.getItem('antherAccent'))).toBe('amber');
+
+    await page.reload();
+    await expect(page.locator('main#main-content')).toBeVisible({ timeout: 15_000 });
+    await expect(html).toHaveAttribute('data-accent', 'amber');
+
+    await page.keyboard.press('Control+k');
+    const dialog = page.getByRole('dialog', { name: /Quick jump/i });
+    await dialog.getByRole('combobox').fill('> theme-violet');
+    await expect(dialog.getByRole('option', { name: /^> theme-violet/ })).toBeVisible();
+    await page.keyboard.press('Enter');
+    await expect(html).toHaveAttribute('data-accent', 'violet');
+    expect(await page.evaluate(() => localStorage.getItem('antherAccent'))).toBe('violet');
+    await expect(page.locator('.hud-toast')).toContainText('Accent theme: Violet');
+  });
+
   test('recent pages appear in the palette after navigation', async ({ page }) => {
     await page.goto('/');
     await expect(page.locator('main#main-content')).toBeVisible({ timeout: 15_000 });
@@ -131,6 +196,10 @@ test.describe('quick-jump palette & shortcuts', () => {
     await page.keyboard.press('g');
     await page.keyboard.press('i');
     await expect(page).toHaveURL(/\/docs$/);
+
+    await page.keyboard.press('g');
+    await page.keyboard.press('w');
+    await expect(page).toHaveURL(/\/wallpapers$/);
 
     await page.goto('/contact/');
     await expect(page.locator('main#main-content')).toBeVisible({ timeout: 15_000 });

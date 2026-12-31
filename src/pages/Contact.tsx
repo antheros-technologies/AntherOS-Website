@@ -1,4 +1,5 @@
 import AnimatedContent from '../components/AnimatedContent/AnimatedContent';
+import Breadcrumbs from '../components/Breadcrumbs';
 import HudBadge from '../components/ui/HudBadge';
 import HudButton from '../components/ui/HudButton';
 import HudPanel from '../components/ui/HudPanel';
@@ -46,6 +47,14 @@ export default function Contact() {
         className="max-w-3xl mx-auto px-4 sm:px-6 pt-12 sm:pt-20 pb-16 sm:pb-20"
       >
         <AnimatedContent distance={28} blur={6} duration={0.9} ease="power3.out" threshold={0.12} once>
+          <div className="flex justify-center">
+            <Breadcrumbs
+              items={[
+                { name: 'Home', path: '/' },
+                { name: 'Contact', path: '/contact/' },
+              ]}
+            />
+          </div>
           <div className="flex justify-center mb-6">
             <HudButton to="/" variant="ghost" size="sm" arrow="left">
               Return to Core Node

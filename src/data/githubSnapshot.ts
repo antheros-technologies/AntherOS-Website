@@ -9,7 +9,7 @@
 import type { GithubSnapshot } from '../lib/github';
 
 export const GITHUB_SNAPSHOT: GithubSnapshot = {
-  "generatedAt": "2026-12-30T14:16:31.904Z",
+  "generatedAt": "2026-12-31T06:25:09.822Z",
   "owners": [
     {
       "login": "anagh9090",
@@ -673,10 +673,10 @@ export const GITHUB_SNAPSHOT: GithubSnapshot = {
       "watchers": 0,
       "fork": false,
       "archived": false,
-      "sizeKb": 12153,
+      "sizeKb": 12206,
       "createdAt": "2026-01-11T12:21:59Z",
       "updatedAt": "2026-12-18T10:28:56Z",
-      "pushedAt": "2026-12-30T04:17:20Z",
+      "pushedAt": "2026-12-30T14:16:33Z",
       "license": "MIT"
     },
     {
@@ -722,6 +722,27 @@ export const GITHUB_SNAPSHOT: GithubSnapshot = {
       "license": "GPL-3.0"
     },
     {
+      "id": 1507018872,
+      "name": "deelum",
+      "fullName": "deelum-lang/deelum",
+      "ownerLogin": "deelum-lang",
+      "description": "An open-source, general-purpose programming language that compiles natural English into executable code using an offline neural compiler.",
+      "htmlUrl": "https://github.com/deelum-lang/deelum",
+      "homepage": "https://deelum-lang.github.io/",
+      "language": "Python",
+      "topics": [],
+      "stars": 0,
+      "forks": 0,
+      "watchers": 0,
+      "fork": false,
+      "archived": false,
+      "sizeKb": 21846,
+      "createdAt": "2026-12-22T11:21:20Z",
+      "updatedAt": "2026-12-24T16:02:00Z",
+      "pushedAt": "2026-12-30T14:42:17Z",
+      "license": null
+    },
+    {
       "id": 1510025351,
       "name": "deelum-lang.github.io",
       "fullName": "deelum-lang/deelum-lang.github.io",
@@ -761,27 +782,6 @@ export const GITHUB_SNAPSHOT: GithubSnapshot = {
       "createdAt": "2026-12-24T16:05:16Z",
       "updatedAt": "2026-12-24T16:06:43Z",
       "pushedAt": "2026-12-24T16:11:06Z",
-      "license": null
-    },
-    {
-      "id": 1507018872,
-      "name": "deelum",
-      "fullName": "deelum-lang/deelum",
-      "ownerLogin": "deelum-lang",
-      "description": "An open-source, general-purpose programming language that compiles natural English into executable code using an offline neural compiler.",
-      "htmlUrl": "https://github.com/deelum-lang/deelum",
-      "homepage": "https://deelum-lang.github.io/",
-      "language": "Python",
-      "topics": [],
-      "stars": 0,
-      "forks": 0,
-      "watchers": 0,
-      "fork": false,
-      "archived": false,
-      "sizeKb": 17462,
-      "createdAt": "2026-12-22T11:21:20Z",
-      "updatedAt": "2026-12-24T16:02:00Z",
-      "pushedAt": "2026-12-24T11:15:53Z",
       "license": null
     }
   ]

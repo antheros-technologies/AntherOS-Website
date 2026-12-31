@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import snapshotData from '../data/releases.json';
+import historyData from '../data/release-history.json';
 
 export interface ReleaseAsset {
   name: string;
@@ -28,7 +29,23 @@ export interface ReleasesSnapshot {
   releases: CoreRelease[];
 }
 
+export interface ReleaseHistoryObservation {
+  observedAt: string;
+  totalDownloads: number;
+  releases: Array<{
+    tag: string;
+    downloads: number;
+    assets: Record<string, number>;
+  }>;
+}
+
+export interface ReleaseHistoryData {
+  note: string;
+  observations: ReleaseHistoryObservation[];
+}
+
 export const RELEASES_SNAPSHOT = snapshotData as ReleasesSnapshot;
+export const RELEASE_HISTORY = historyData as ReleaseHistoryData;
 
 const REPO = 'antheros-technologies/AntherOS-Core';
 const API_URL = `https://api.github.com/repos/${REPO}/releases?per_page=20`;

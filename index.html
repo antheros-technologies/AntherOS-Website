@@ -82,6 +82,15 @@
       ]
     }
     </script>
+    <script>
+      // Apply the saved HUD accent before first paint to avoid a cyan flash.
+      try {
+        var accent = localStorage.getItem('antherAccent');
+        if (accent === 'amber' || accent === 'violet' || accent === 'cyan') {
+          document.documentElement.dataset.accent = accent;
+        }
+      } catch (error) {}
+    </script>
     <title>AntherOS | Next-Gen Linux Gaming Distribution</title>
   </head>
   <body>

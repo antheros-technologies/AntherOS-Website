@@ -6,7 +6,9 @@ import MobileDock from './components/layout/MobileDock';
 import Navbar from './components/layout/Navbar';
 import ScrollManager from './components/layout/ScrollManager';
 import ShortcutOverlays from './components/ShortcutOverlays';
+import SwUpdateToast from './components/SwUpdateToast';
 import Toast from './components/Toast';
+import { ACCENT_META, useAccent } from './lib/accent';
 import { useFinePointer, usePrefersReducedMotion } from './lib/hooks';
 import { initPwaInstallListener } from './lib/pwa';
 import { useRouteMeta } from './lib/seo';
@@ -25,6 +27,7 @@ const Docs = lazy(() => import('./pages/Docs'));
 const Releases = lazy(() => import('./pages/Releases'));
 const ReleaseDetail = lazy(() => import('./pages/ReleaseDetail'));
 const Lab = lazy(() => import('./pages/Lab'));
+const Wallpapers = lazy(() => import('./pages/Wallpapers'));
 const ThankYou = lazy(() => import('./pages/ThankYou'));
 const NotFound = lazy(() => import('./pages/NotFound'));
 const TargetCursor = lazy(() => import('./components/TargetCursor/TargetCursor'));
@@ -72,6 +75,8 @@ function RouteFallback() {
 export default function App() {
   const reducedMotion = usePrefersReducedMotion();
   const finePointer = useFinePointer();
+  const { accent } = useAccent();
+  const accentMeta = ACCENT_META[accent];
   const [cursorPref, setCursorPref] = useState<boolean | null>(readCursorPref);
 
   // Reticle cursor: fine pointers only, off for reduced motion, opt-out in footer.
@@ -107,7 +112,7 @@ export default function App() {
       <BrowserRouter basename={ROUTER_BASENAME}>
         <RouteMetaSync />
         <ClickSpark
-          sparkColor={['#22d3ee', '#2dd4bf', '#818cf8']}
+          sparkColor={accentMeta.gradient}
           sparkCount={9}
           sparkSize={9}
           sparkRadius={20}
@@ -137,6 +142,7 @@ export default function App() {
                   <Route path="/releases" element={<Releases />} />
                   <Route path="/releases/:slug" element={<ReleaseDetail />} />
                   <Route path="/lab" element={<Lab />} />
+                  <Route path="/wallpapers" element={<Wallpapers />} />
                   <Route path="/thankyou" element={<ThankYou />} />
                   <Route path="*" element={<NotFound />} />
                 </Routes>
@@ -151,6 +157,7 @@ export default function App() {
             <MobileDock />
             <ScrollManager />
             <Toast />
+            <SwUpdateToast />
           </div>
         </ClickSpark>
 
@@ -158,7 +165,7 @@ export default function App() {
           <Suspense fallback={null}>
             <TargetCursor
               targetSelector="a, button, [role='button'], .cursor-target"
-              cursorColor="#67e8f9"
+              cursorColor={accentMeta.color}
               cursorColorOnTarget="#ffffff"
               spinDuration={2.8}
               hoverDuration={0.18}

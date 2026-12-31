@@ -53,7 +53,11 @@ export default function CodeBlock({
           {copied ? 'Copied' : 'Copy'}
         </button>
       </div>
-      <pre className="overflow-x-auto p-3.5 text-xs leading-relaxed text-emerald-200/90">
+      <pre
+        tabIndex={0}
+        aria-label={`${label ?? language} command`}
+        className="overflow-x-auto p-3.5 text-xs leading-relaxed text-emerald-200/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-cyan-300"
+      >
         <code className="font-mono">{code}</code>
       </pre>
     </div>

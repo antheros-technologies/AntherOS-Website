@@ -1,0 +1,461 @@
+{
+  "generatedAt": "2026-12-31T06:25:10.590Z",
+  "entries": [
+    {
+      "id": "docs:requirements",
+      "type": "docs",
+      "label": "What you need before starting",
+      "hint": "Docs · Prerequisites",
+      "url": "/docs#requirements",
+      "keywords": "Prerequisites prerequisites requirements Pop!_OS 22.04 COSMIC sudo apt flatpak network internet clean install backup"
+    },
+    {
+      "id": "docs:build",
+      "type": "docs",
+      "label": "Build AntherOS from source",
+      "hint": "Docs · Step-by-step",
+      "url": "/docs#build",
+      "keywords": "Step-by-step build steps clone git chmod build.sh flatpaks export manifest terminal commands"
+    },
+    {
+      "id": "docs:pipeline",
+      "type": "docs",
+      "label": "What build.sh changes",
+      "hint": "Docs · Execution pipeline",
+      "url": "/docs#pipeline",
+      "keywords": "Execution pipeline pipeline stages wallpapers plymouth initramfs COSMIC skel APT packages flatpak cache cleanup"
+    },
+    {
+      "id": "docs:iso",
+      "type": "docs",
+      "label": "If you have an AntherOS ISO",
+      "hint": "Docs · Optical / USB media",
+      "url": "/docs#iso",
+      "keywords": "Optical / USB media iso flash usb ventoy balenaetcher checksum sha256 boot firmware"
+    },
+    {
+      "id": "docs:troubleshooting",
+      "type": "docs",
+      "label": "Common failures and fixes",
+      "hint": "Docs · Troubleshooting",
+      "url": "/docs#troubleshooting",
+      "keywords": "Troubleshooting troubleshooting errors fix permission denied dpkg lock flatpak network boot splash decision tree"
+    },
+    {
+      "id": "docs:faq",
+      "type": "docs",
+      "label": "Questions from the field",
+      "hint": "Docs · FAQ",
+      "url": "/docs#faq",
+      "keywords": "FAQ faq questions answers iso ubuntu distro data loss interrupted open source checksum flatpak"
+    },
+    {
+      "id": "docs:troubleshooting:permission-denied",
+      "type": "docs",
+      "label": "Permission denied: ./build.sh",
+      "hint": "Docs · Troubleshooting",
+      "url": "/docs#troubleshooting",
+      "keywords": "Grant execute permission in the source directory before running the script again. troubleshooting fix error chmod +x build.sh"
+    },
+    {
+      "id": "docs:troubleshooting:apt-lock",
+      "type": "docs",
+      "label": "Could not get lock /var/lib/dpkg/lock-frontend",
+      "hint": "Docs · Troubleshooting",
+      "url": "/docs#troubleshooting",
+      "keywords": "Another APT process is still running, or a background update is finishing. Wait for it to complete, or reboot and run sudo ./build.sh again. troubleshooting fix error "
+    },
+    {
+      "id": "docs:troubleshooting:flatpak-remote",
+      "type": "docs",
+      "label": "Flatpak remote flathub is missing",
+      "hint": "Docs · Troubleshooting",
+      "url": "/docs#troubleshooting",
+      "keywords": "Add the Flathub remote once, then re-run the build script. troubleshooting fix error flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo"
+    },
+    {
+      "id": "docs:troubleshooting:network-errors",
+      "type": "docs",
+      "label": "Network or download errors during APT/Flatpak stages",
+      "hint": "Docs · Troubleshooting",
+      "url": "/docs#troubleshooting",
+      "keywords": "Check your connection and DNS, then re-run the script. Completed stages are safe to repeat. troubleshooting fix error "
+    },
+    {
+      "id": "docs:troubleshooting:plymouth-unchanged",
+      "type": "docs",
+      "label": "Boot splash has not changed after the build",
+      "hint": "Docs · Troubleshooting",
+      "url": "/docs#troubleshooting",
+      "keywords": "Make sure the pipeline finished cleanly and then rebuild the initramfs, or reboot after the script completes. troubleshooting fix error sudo update-initramfs -u"
+    },
+    {
+      "id": "docs:faq:0",
+      "type": "docs",
+      "label": "Where can I download an AntherOS ISO?",
+      "hint": "Docs · FAQ",
+      "url": "/docs#faq",
+      "keywords": "AntherOS-Core currently ships as a reproducible transformation pipeline rather than pre-baked ISO files. Any published release assets are listed on the Releases page. Historical MK1 ISO metadata is kept there for reference, but the MK1 binary is not currently mirrored on GitHub. faq question answer"
+    },
+    {
+      "id": "docs:faq:1",
+      "type": "docs",
+      "label": "Can I run the build script on Ubuntu or another distro?",
+      "hint": "Docs · FAQ",
+      "url": "/docs#faq",
+      "keywords": "The pipeline is written for Pop!_OS with the COSMIC desktop and is not supported on other distributions. Package names, COSMIC configuration paths and Plymouth assets assume Pop!_OS. faq question answer"
+    },
+    {
+      "id": "docs:faq:2",
+      "type": "docs",
+      "label": "Will the transformation erase my files?",
+      "hint": "Docs · FAQ",
+      "url": "/docs#faq",
+      "keywords": "The script changes system packages, boot assets and desktop defaults, and APT reconciliation can remove packages listed in removed_packages.txt. Back up your data and use a fresh Pop!_OS installation when possible. faq question answer"
+    },
+    {
+      "id": "docs:faq:3",
+      "type": "docs",
+      "label": "What do I do if the build script stops partway through?",
+      "hint": "Docs · FAQ",
+      "url": "/docs#faq",
+      "keywords": "Read the last error in the terminal. Most failures come from a missing flatpak remote, an interrupted apt lock or no network connection. Fix the issue, then re-run sudo ./build.sh — the stages are safe to repeat. faq question answer"
+    },
+    {
+      "id": "docs:faq:4",
+      "type": "docs",
+      "label": "Is the Flatpak export step required?",
+      "hint": "Docs · FAQ",
+      "url": "/docs#faq",
+      "keywords": "No. The Flatpak export step is optional and only customises flatpaks.txt with apps already installed on your machine. You can skip it and continue to chmod +x build.sh. faq question answer"
+    },
+    {
+      "id": "docs:faq:5",
+      "type": "docs",
+      "label": "How do I verify a release download?",
+      "hint": "Docs · FAQ",
+      "url": "/docs#faq",
+      "keywords": "Open the release detail page for the published GitHub release, copy the provided SHA-256 command and run it against the downloaded file. The checksum helper on that page can compare a pasted hash and confirm whether it matches the published value. faq question answer"
+    },
+    {
+      "id": "docs:faq:6",
+      "type": "docs",
+      "label": "Is AntherOS open source?",
+      "hint": "Docs · FAQ",
+      "url": "/docs#faq",
+      "keywords": "Yes. AntherOS-Core source scripts and configuration are released under GPL-3.0, built on top of Pop!_OS and the COSMIC desktop environment. faq question answer"
+    },
+    {
+      "id": "release:1.5",
+      "type": "release",
+      "label": "AntherOS Wallpaper Pack 1.5",
+      "hint": "Release 1.5 · 1 asset",
+      "url": "/releases/1.5",
+      "keywords": "1.5 wallpaper-1.5 Official AntherOS wallpaper collection, published as release tag 1.5. The archive contains five high-resolution desktop wallpapers for the COSMIC desktop environment. wallpaper.zip sha256 checksum download"
+    },
+    {
+      "id": "lab:anagh9090/OpenLiquid-Launcher",
+      "type": "lab",
+      "label": "OpenLiquid-Launcher",
+      "hint": "Lab · anagh9090 · Smali",
+      "url": "/lab?repo=anagh9090%2FOpenLiquid-Launcher",
+      "keywords": "anagh9090/OpenLiquid-Launcher anagh9090 Smali"
+    },
+    {
+      "id": "lab:anagh9090/OpenDrip",
+      "type": "lab",
+      "label": "OpenDrip",
+      "hint": "Lab · anagh9090 · JavaScript",
+      "url": "/lab?repo=anagh9090%2FOpenDrip",
+      "keywords": "anagh9090/OpenDrip anagh9090 Free & open-source paced writing for Google Docs and local documents. Paste your draft, pick a duration, and let it drip in. JavaScript"
+    },
+    {
+      "id": "lab:anagh9090/UIIntelSkill",
+      "type": "lab",
+      "label": "UIIntelSkill",
+      "hint": "Lab · anagh9090 · JavaScript",
+      "url": "/lab?repo=anagh9090%2FUIIntelSkill",
+      "keywords": "anagh9090/UIIntelSkill anagh9090 UIIntel - A skill that gives LLMs access to 50,000+ website components from free and open source providers JavaScript"
+    },
+    {
+      "id": "lab:anagh9090/ViceOS",
+      "type": "lab",
+      "label": "ViceOS",
+      "hint": "Lab · anagh9090 · Shell",
+      "url": "/lab?repo=anagh9090%2FViceOS",
+      "keywords": "anagh9090/ViceOS anagh9090 Shell"
+    },
+    {
+      "id": "lab:anagh9090/Varp-PS5",
+      "type": "lab",
+      "label": "Varp-PS5",
+      "hint": "Lab · anagh9090 · Shell",
+      "url": "/lab?repo=anagh9090%2FVarp-PS5",
+      "keywords": "anagh9090/Varp-PS5 anagh9090 Varp, but for ViceOS Shell"
+    },
+    {
+      "id": "lab:anagh9090/Varp",
+      "type": "lab",
+      "label": "Varp",
+      "hint": "Lab · anagh9090 · Shell",
+      "url": "/lab?repo=anagh9090%2FVarp",
+      "keywords": "anagh9090/Varp anagh9090 A working fork of larp, for linux. Shell"
+    },
+    {
+      "id": "lab:anagh9090/AntherChat",
+      "type": "lab",
+      "label": "AntherChat",
+      "hint": "Lab · anagh9090",
+      "url": "/lab?repo=anagh9090%2FAntherChat",
+      "keywords": "anagh9090/AntherChat anagh9090"
+    },
+    {
+      "id": "lab:anagh9090/Slyx",
+      "type": "lab",
+      "label": "Slyx",
+      "hint": "Lab · anagh9090",
+      "url": "/lab?repo=anagh9090%2FSlyx",
+      "keywords": "anagh9090/Slyx anagh9090 A custom programming language, made for simplifying the syntax of Slint."
+    },
+    {
+      "id": "lab:anagh9090/cosmic-project-collection",
+      "type": "lab",
+      "label": "cosmic-project-collection",
+      "hint": "Lab · anagh9090 · Rust",
+      "url": "/lab?repo=anagh9090%2Fcosmic-project-collection",
+      "keywords": "anagh9090/cosmic-project-collection anagh9090 A collection of COSMIC projects developed by the community. Rust fork"
+    },
+    {
+      "id": "lab:anagh9090/anagh9090",
+      "type": "lab",
+      "label": "anagh9090",
+      "hint": "Lab · anagh9090",
+      "url": "/lab?repo=anagh9090%2Fanagh9090",
+      "keywords": "anagh9090/anagh9090 anagh9090 About me"
+    },
+    {
+      "id": "lab:anagh9090/AntherLauncher",
+      "type": "lab",
+      "label": "AntherLauncher",
+      "hint": "Lab · anagh9090 · JavaScript",
+      "url": "/lab?repo=anagh9090%2FAntherLauncher",
+      "keywords": "anagh9090/AntherLauncher anagh9090 A custom launcher for Minecraft that allows you to easily manage multiple installations of Minecraft at once (Fork of OpenLauncher), Cracked JavaScript"
+    },
+    {
+      "id": "lab:anagh9090/cosmic-ext-applet-chatai",
+      "type": "lab",
+      "label": "cosmic-ext-applet-chatai",
+      "hint": "Lab · anagh9090 · Rust",
+      "url": "/lab?repo=anagh9090%2Fcosmic-ext-applet-chatai",
+      "keywords": "anagh9090/cosmic-ext-applet-chatai anagh9090 Apple by @anagh9090 for COSMIC Epoch Desktop Enivronment featuring online AI usage using user based API and endpoint. Rust fork"
+    },
+    {
+      "id": "lab:anagh9090/Anther-Default-Plymouth",
+      "type": "lab",
+      "label": "Anther-Default-Plymouth",
+      "hint": "Lab · anagh9090",
+      "url": "/lab?repo=anagh9090%2FAnther-Default-Plymouth",
+      "keywords": "anagh9090/Anther-Default-Plymouth anagh9090 The official plymouth theme which used by AntherOS users."
+    },
+    {
+      "id": "lab:anagh9090/AntherDroid",
+      "type": "lab",
+      "label": "AntherDroid",
+      "hint": "Lab · anagh9090 · CSS",
+      "url": "/lab?repo=anagh9090%2FAntherDroid",
+      "keywords": "anagh9090/AntherDroid anagh9090 A custom repo for all Anther... projects for hosting on FDroid CSS"
+    },
+    {
+      "id": "lab:anagh9090/AntherListen-Online",
+      "type": "lab",
+      "label": "AntherListen-Online",
+      "hint": "Lab · anagh9090 · Kotlin",
+      "url": "/lab?repo=anagh9090%2FAntherListen-Online",
+      "keywords": "anagh9090/AntherListen-Online anagh9090 AntherListen is a clean, lightweight, ad-free online music streaming player built for Android. Powered by YouTube and YouTube Music backends, it lets you stream, search, and manage your music library without interruptions or track limits. Kotlin"
+    },
+    {
+      "id": "lab:anagh9090/AntherMeet",
+      "type": "lab",
+      "label": "AntherMeet",
+      "hint": "Lab · anagh9090",
+      "url": "/lab?repo=anagh9090%2FAntherMeet",
+      "keywords": "anagh9090/AntherMeet anagh9090"
+    },
+    {
+      "id": "lab:anagh9090/AntherLaunch",
+      "type": "lab",
+      "label": "AntherLaunch",
+      "hint": "Lab · anagh9090 · Kotlin",
+      "url": "/lab?repo=anagh9090%2FAntherLaunch",
+      "keywords": "anagh9090/AntherLaunch anagh9090 An Android Launcher made from OLauncher Kotlin"
+    },
+    {
+      "id": "lab:anagh9090/AntherLearn",
+      "type": "lab",
+      "label": "AntherLearn",
+      "hint": "Lab · anagh9090 · Dart",
+      "url": "/lab?repo=anagh9090%2FAntherLearn",
+      "keywords": "anagh9090/AntherLearn anagh9090 An app made for kids to learn coding. Dart"
+    },
+    {
+      "id": "lab:anagh9090/AntherBomb",
+      "type": "lab",
+      "label": "AntherBomb",
+      "hint": "Lab · anagh9090 · Python",
+      "url": "/lab?repo=anagh9090%2FAntherBomb",
+      "keywords": "anagh9090/AntherBomb anagh9090 A SMS bomber forked from TBomb Python"
+    },
+    {
+      "id": "lab:anagh9090/minecraft-newtab",
+      "type": "lab",
+      "label": "minecraft-newtab",
+      "hint": "Lab · anagh9090",
+      "url": "/lab?repo=anagh9090%2Fminecraft-newtab",
+      "keywords": "anagh9090/minecraft-newtab anagh9090 I have made a chrome extension that gets you a custom Minecraft themed newtab"
+    },
+    {
+      "id": "lab:anagh9090/AntherClient",
+      "type": "lab",
+      "label": "AntherClient",
+      "hint": "Lab · anagh9090 · Java",
+      "url": "/lab?repo=anagh9090%2FAntherClient",
+      "keywords": "anagh9090/AntherClient anagh9090 A minecraft utility mod, based on Meteor. Java"
+    },
+    {
+      "id": "lab:anagh9090/LNX-256",
+      "type": "lab",
+      "label": "LNX-256",
+      "hint": "Lab · anagh9090 · Python",
+      "url": "/lab?repo=anagh9090%2FLNX-256",
+      "keywords": "anagh9090/LNX-256 anagh9090 Linear Node eXchange, a hashing type, used SHA as base, added features that aren't in SHA, impossible to crack. It would take about 15 years to crack it. Python antheros cryptography hashing linux python"
+    },
+    {
+      "id": "lab:anagh9090/AntherListen",
+      "type": "lab",
+      "label": "AntherListen",
+      "hint": "Lab · anagh9090 · Kotlin",
+      "url": "/lab?repo=anagh9090%2FAntherListen",
+      "keywords": "anagh9090/AntherListen anagh9090 A local music player, forked from Music Player Go, made for android, my first android project. Kotlin"
+    },
+    {
+      "id": "lab:anagh9090/win-matrix",
+      "type": "lab",
+      "label": "win-matrix",
+      "hint": "Lab · anagh9090",
+      "url": "/lab?repo=anagh9090%2Fwin-matrix",
+      "keywords": "anagh9090/win-matrix anagh9090 The cool effect of matrix was for linux, but no more. Matrix effect for Windows."
+    },
+    {
+      "id": "lab:anagh9090/cipher",
+      "type": "lab",
+      "label": "cipher",
+      "hint": "Lab · anagh9090 · Python",
+      "url": "/lab?repo=anagh9090%2Fcipher",
+      "keywords": "anagh9090/cipher anagh9090 A program in which you can enter your normal text and i will give you encrypted text. Python"
+    },
+    {
+      "id": "lab:anagh9090/mc-clock",
+      "type": "lab",
+      "label": "mc-clock",
+      "hint": "Lab · anagh9090 · Shell",
+      "url": "/lab?repo=anagh9090%2Fmc-clock",
+      "keywords": "anagh9090/mc-clock anagh9090 Shell"
+    },
+    {
+      "id": "lab:anagh9090/pygame",
+      "type": "lab",
+      "label": "pygame",
+      "hint": "Lab · anagh9090 · Python",
+      "url": "/lab?repo=anagh9090%2Fpygame",
+      "keywords": "anagh9090/pygame anagh9090 My first pygame thing ever Python"
+    },
+    {
+      "id": "lab:anagh9090/OrganizeFlow",
+      "type": "lab",
+      "label": "OrganizeFlow",
+      "hint": "Lab · anagh9090 · Python",
+      "url": "/lab?repo=anagh9090%2FOrganizeFlow",
+      "keywords": "anagh9090/OrganizeFlow anagh9090 Organize Flow is a porgram made by me that organises your files where you put it and run it. Python"
+    },
+    {
+      "id": "lab:anagh9090/get-wifi-password",
+      "type": "lab",
+      "label": "get-wifi-password",
+      "hint": "Lab · anagh9090 · Python",
+      "url": "/lab?repo=anagh9090%2Fget-wifi-password",
+      "keywords": "anagh9090/get-wifi-password anagh9090 This repo is about a program made by me which you can use to view wifi password from your windows. Python"
+    },
+    {
+      "id": "lab:antheros-technologies/AntherOS-Website",
+      "type": "lab",
+      "label": "AntherOS-Website",
+      "hint": "Lab · antheros-technologies · TypeScript",
+      "url": "/lab?repo=antheros-technologies%2FAntherOS-Website",
+      "keywords": "antheros-technologies/AntherOS-Website antheros-technologies Website source code TypeScript"
+    },
+    {
+      "id": "lab:antheros-technologies/.github",
+      "type": "lab",
+      "label": ".github",
+      "hint": "Lab · antheros-technologies",
+      "url": "/lab?repo=antheros-technologies%2F.github",
+      "keywords": "antheros-technologies/.github antheros-technologies AntherOS Technologies "
+    },
+    {
+      "id": "lab:antheros-technologies/AntherOS-Core",
+      "type": "lab",
+      "label": "AntherOS-Core",
+      "hint": "Lab · antheros-technologies · Python",
+      "url": "/lab?repo=antheros-technologies%2FAntherOS-Core",
+      "keywords": "antheros-technologies/AntherOS-Core antheros-technologies AntherOS source code  Python"
+    },
+    {
+      "id": "lab:deelum-lang/deelum",
+      "type": "lab",
+      "label": "deelum",
+      "hint": "Lab · deelum-lang · Python",
+      "url": "/lab?repo=deelum-lang%2Fdeelum",
+      "keywords": "deelum-lang/deelum deelum-lang An open-source, general-purpose programming language that compiles natural English into executable code using an offline neural compiler. Python"
+    },
+    {
+      "id": "lab:deelum-lang/deelum-lang.github.io",
+      "type": "lab",
+      "label": "deelum-lang.github.io",
+      "hint": "Lab · deelum-lang · HTML",
+      "url": "/lab?repo=deelum-lang%2Fdeelum-lang.github.io",
+      "keywords": "deelum-lang/deelum-lang.github.io deelum-lang HTML"
+    },
+    {
+      "id": "lab:deelum-lang/.github",
+      "type": "lab",
+      "label": ".github",
+      "hint": "Lab · deelum-lang",
+      "url": "/lab?repo=deelum-lang%2F.github",
+      "keywords": "deelum-lang/.github deelum-lang"
+    },
+    {
+      "id": "wallpaper:event-horizon",
+      "type": "wallpaper",
+      "label": "Event Horizon",
+      "hint": "Wallpapers · 1920×1080",
+      "url": "/wallpapers#event-horizon",
+      "keywords": "AntherOS (generated) cyan grid orbit dark Original HUD wallpaper with glowing cyan orbital rings over a dark perspective grid."
+    },
+    {
+      "id": "wallpaper:solar-flare",
+      "type": "wallpaper",
+      "label": "Solar Flare",
+      "hint": "Wallpapers · 1920×1080",
+      "url": "/wallpapers#solar-flare",
+      "keywords": "AntherOS (generated) amber amber horizon terminal Original HUD wallpaper showing a glowing amber horizon and circular terminal rings."
+    },
+    {
+      "id": "wallpaper:violet-signal",
+      "type": "wallpaper",
+      "label": "Violet Signal",
+      "hint": "Wallpapers · 1920×1080",
+      "url": "/wallpapers#violet-signal",
+      "keywords": "AntherOS (generated) violet signal waves violet Original HUD wallpaper with violet signal waves flowing around a glowing orb."
+    }
+  ]
+}

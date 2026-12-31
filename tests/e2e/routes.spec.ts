@@ -10,6 +10,7 @@ const INDEXABLE_ROUTES = [
   '/docs/',
   '/releases/',
   '/lab/',
+  '/wallpapers/',
   '/contributors/',
   '/donate/',
   '/contact/',
@@ -47,6 +48,13 @@ test.describe('route rendering and metadata', () => {
         'content',
         /.+/,
       );
+      if (path !== '/') {
+        await expect(page.locator('script[data-jsonld="breadcrumbs"]')).toHaveCount(1);
+        const breadcrumbLd = await page
+          .locator('script[data-jsonld="breadcrumbs"]')
+          .textContent();
+        expect(breadcrumbLd).toContain('"@type":"BreadcrumbList"');
+      }
       expect(errors).toEqual([]);
     });
   }
@@ -71,6 +79,7 @@ test.describe('route rendering and metadata', () => {
     const download = page.locator(`a[href="${asset.downloadUrl}"]`).first();
     await expect(download).toBeVisible();
     await expect(page.locator('script[data-jsonld="release"]')).toHaveCount(1);
+    await expect(page.locator('script[data-jsonld="breadcrumbs"]')).toHaveCount(1);
     expect(errors).toEqual([]);
   });
 
@@ -78,6 +87,10 @@ test.describe('route rendering and metadata', () => {
     await page.goto('/docs/');
     await expect(page.locator('main#main-content')).toBeVisible({ timeout: 15_000 });
     await expect(page.locator('script[data-jsonld="docs"]')).toHaveCount(1);
+    await expect(page.locator('script[data-jsonld="faq"]')).toHaveCount(1);
+    const faqLd = await page.locator('script[data-jsonld="faq"]').textContent();
+    expect(faqLd).toContain('"@type":"FAQPage"');
+    await expect(page.locator('script[data-jsonld="breadcrumbs"]')).toHaveCount(1);
     for (const id of ['step-clone', 'step-flatpaks', 'step-chmod', 'step-build']) {
       await expect(page.locator(`#${id}`)).toBeVisible();
     }
@@ -152,5 +165,9 @@ test.describe('route rendering and metadata', () => {
     ).toHaveAttribute('href', '/releases.xml');
     await expect(page.locator('link[rel="icon"][href="/favicon-32.png"]')).toHaveCount(1);
     await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveCount(1);
+    const rootJsonLd = await page
+      .locator('script[type="application/ld+json"]')
+      .allTextContents();
+    expect(rootJsonLd.join('\n')).toContain('SoftwareApplication');
   });
 });

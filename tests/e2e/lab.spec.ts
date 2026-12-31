@@ -89,6 +89,72 @@ test.describe('Lab upgrades', () => {
     await expect(page).not.toHaveURL(/[?&]repo=/);
   });
 
+  test('bookmarks persist locally and filter the grid', async ({ page }) => {
+    await page.goto('/lab/');
+    await expect(page.locator('main#main-content')).toBeVisible({ timeout: 15_000 });
+
+    const firstCard = page.locator('[data-repo-card]').first();
+    const bookmarkBtn = firstCard.locator('[data-bookmark-toggle]');
+    const fullName = await bookmarkBtn.getAttribute('data-bookmark-toggle');
+    expect(fullName).toBeTruthy();
+    const repoName = fullName!.split('/')[1];
+
+    await bookmarkBtn.click();
+    await expect(page.locator('.hud-toast')).toContainText(
+      new RegExp(`${repoName} bookmarked`, 'i'),
+    );
+    await expect(page.locator('[data-bookmarks-section]')).toBeVisible();
+    await expect(page.locator(`[data-bookmark-repo="${fullName}"]`)).toBeVisible();
+    const saved = await page.evaluate(() => localStorage.getItem('antherLabBookmarks:v1'));
+    expect(saved).toContain(fullName);
+
+    await page.locator('[data-bookmarks-only]').click();
+    await expect(page.locator('[data-bookmarks-only]')).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+    await expect(page.locator('[data-repo-card]')).toHaveCount(1);
+
+    await page.reload();
+    await expect(page.locator('main#main-content')).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator('[data-bookmarks-section]')).toBeVisible();
+    await expect(page.locator(`[data-bookmark-repo="${fullName}"]`)).toBeVisible();
+    await expect(
+      page.locator('[data-bookmarks-only]'),
+    ).toHaveAttribute('aria-checked', 'false');
+  });
+
+  test('side-by-side comparison and org totals render', async ({ page }) => {
+    await page.goto('/lab/');
+    await expect(page.locator('main#main-content')).toBeVisible({ timeout: 15_000 });
+
+    const orgTotals = page.locator('[data-org-totals]');
+    expect(await orgTotals.count()).toBeGreaterThanOrEqual(2);
+    await expect(orgTotals.first()).toBeVisible();
+    for (const attr of ['repos', 'originals', 'languages', 'stars', 'forks', 'size']) {
+      await expect(orgTotals.first().locator(`[data-org-total="${attr}"]`)).not.toHaveText('');
+    }
+
+    const compareButtons = page.locator('[data-compare-toggle]');
+    await expect(compareButtons.nth(1)).toBeVisible();
+    const nameA = await compareButtons.nth(0).getAttribute('data-compare-toggle');
+    const nameB = await compareButtons.nth(1).getAttribute('data-compare-toggle');
+    await compareButtons.nth(0).click();
+    await compareButtons.nth(1).click();
+
+    const table = page.locator('[data-compare-table]');
+    await expect(table).toBeVisible();
+    await expect(table).toContainText(nameA!);
+    await expect(table).toContainText(nameB!);
+    await expect(table.getByRole('row', { name: /Stars/i })).toBeVisible();
+
+    await page
+      .locator('[data-compare-panel]')
+      .getByRole('button', { name: /Clear comparison/i })
+      .click();
+    await expect(table).toHaveCount(0);
+  });
+
   test('featured card opens the drawer too', async ({ page }) => {
     await page.goto('/lab/');
     await expect(page.locator('main#main-content')).toBeVisible({ timeout: 15_000 });

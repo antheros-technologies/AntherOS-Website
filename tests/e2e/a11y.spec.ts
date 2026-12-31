@@ -7,6 +7,7 @@ const A11Y_ROUTES = [
   '/releases/',
   '/releases/1.5/',
   '/lab/',
+  '/wallpapers/',
   '/contributors/',
   '/contact/',
   '/donate/',
@@ -53,7 +54,7 @@ test.describe('accessibility', () => {
   });
 
   test('every page exposes one main landmark and one h1', async ({ page }) => {
-    for (const route of ['/', '/docs/', '/releases/', '/lab/', '/contact/']) {
+    for (const route of ['/', '/docs/', '/releases/', '/lab/', '/wallpapers/', '/contact/']) {
       await page.goto(route);
       await expect(page.locator('main#main-content')).toBeVisible({ timeout: 15_000 });
       await expect(page.locator('main')).toHaveCount(1);

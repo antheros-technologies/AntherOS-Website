@@ -92,6 +92,57 @@ test.describe('interactive 404 terminal', () => {
     ).toBeVisible();
   });
 
+  test('open, neofetch, theme preview/apply and site search bridge work', async ({ page }) => {
+    await page.goto('/missing-node/');
+    await expect(page.locator('main#main-content')).toBeVisible({ timeout: 15_000 });
+    const log = page.getByRole('log', { name: /Diagnostic terminal output/i });
+
+    await runCommand(page, 'open lab');
+    await expect(page).toHaveURL(/\/lab$/);
+    await expect(page.locator('main#main-content')).toBeVisible({ timeout: 15_000 });
+
+    await page.goto('/missing-node/');
+    await expect(page.locator('main#main-content')).toBeVisible({ timeout: 15_000 });
+    await runCommand(page, 'neofetch');
+    await expect(log).toContainText('AntherOS Web · 404 diagnostic node');
+    await expect(log).toContainText('Accent: Cyan (saved)');
+
+    await runCommand(page, 'theme preview amber');
+    await expect(page.locator('html')).toHaveAttribute('data-accent', 'amber');
+    expect(await page.evaluate(() => localStorage.getItem('antherAccent'))).toBeNull();
+    await runCommand(page, 'theme apply');
+    expect(await page.evaluate(() => localStorage.getItem('antherAccent'))).toBe('amber');
+    await expect(log).toContainText('accent saved: Amber');
+
+    await runCommand(page, 'find Event Horizon');
+    const palette = page.getByRole('dialog', { name: /Quick jump/i });
+    await expect(palette).toBeVisible();
+    await expect(palette.getByRole('combobox')).toHaveValue('Event Horizon');
+    await expect(
+      palette.getByRole('option', { name: /Event Horizon — Wallpapers/i }),
+    ).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(palette).toHaveCount(0);
+  });
+
+  test('command history dropdown re-runs a previous command', async ({ page }) => {
+    await page.goto('/missing-node/');
+    await expect(page.locator('main#main-content')).toBeVisible({ timeout: 15_000 });
+    const log = page.getByRole('log', { name: /Diagnostic terminal output/i });
+
+    await runCommand(page, 'echo first');
+    await runCommand(page, 'echo second');
+    await page.locator('[data-terminal-history-toggle]').click();
+    const menu = page.getByRole('menu', { name: 'Command history' });
+    await expect(menu).toBeVisible();
+    await expect(menu.getByRole('menuitem', { name: /echo first/ })).toBeVisible();
+    await menu.getByRole('menuitem', { name: /echo first/ }).click();
+    await expect(menu).toHaveCount(0);
+    await expect(
+      log.getByText('guest@antheros:~$ echo first', { exact: true }),
+    ).toHaveCount(2);
+  });
+
   test('home command navigates back to the Core Node', async ({ page }) => {
     await page.goto('/missing-node/');
     await expect(page.locator('main#main-content')).toBeVisible({ timeout: 15_000 });

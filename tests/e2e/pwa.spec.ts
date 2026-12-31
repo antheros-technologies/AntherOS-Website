@@ -125,4 +125,36 @@ test.describe('PWA + offline shell', () => {
       await context.setOffline(false);
     }
   });
+
+  test('service worker update toast can be dismissed', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('main#main-content')).toBeVisible({ timeout: 15_000 });
+    await page.evaluate(() => {
+      window.dispatchEvent(new Event('anther:sw-update-ready'));
+    });
+    const toast = page.locator('[data-sw-update-toast]');
+    await expect(toast).toBeVisible();
+    await expect(toast).toContainText('New version ready');
+    await expect(toast.getByRole('button', { name: 'Refresh now' })).toBeVisible();
+    await toast.getByRole('button', { name: 'Dismiss update notice' }).click();
+    await expect(toast).toHaveCount(0);
+  });
+
+  test('service worker update toast refresh action reloads the page', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('main#main-content')).toBeVisible({ timeout: 15_000 });
+    await page.evaluate(() => {
+      (window as unknown as { __updateMarker?: boolean }).__updateMarker = true;
+      window.dispatchEvent(new Event('anther:sw-update-ready'));
+    });
+    const toast = page.locator('[data-sw-update-toast]');
+    await expect(toast).toBeVisible();
+    await toast.getByRole('button', { name: 'Refresh now' }).click();
+    await page.waitForFunction(
+      () => (window as unknown as { __updateMarker?: boolean }).__updateMarker === undefined,
+      null,
+      { timeout: 6_000 },
+    );
+    await expect(page.locator('main#main-content')).toBeVisible({ timeout: 15_000 });
+  });
 });

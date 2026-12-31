@@ -6,6 +6,12 @@ import HudPanel from './ui/HudPanel';
 import { CloseIcon, SearchIcon } from './ui/icons';
 import { copyToClipboard, shareOrCopy } from '../lib/browser-actions';
 import { assetUrl } from '../lib/assets';
+import {
+  ACCENTS,
+  ACCENT_META,
+  nextAccent as nextAccentOf,
+  useAccent,
+} from '../lib/accent';
 import { decodedContactEmail } from '../lib/firebase';
 import {
   isStandaloneDisplay,
@@ -13,6 +19,11 @@ import {
   useCanInstall,
 } from '../lib/pwa';
 import { RELEASES_SNAPSHOT, formatBytes } from '../lib/releases';
+import {
+  searchGroupLabel,
+  searchSite,
+  type SearchEntryType,
+} from '../lib/search';
 import {
   GO_SEQUENCES,
   NUMBER_JUMPS,
@@ -36,7 +47,16 @@ import { dispatchToast } from '../lib/toast';
 
 type Overlay = 'palette' | 'help' | null;
 
-type PaletteGroup = 'Recent' | 'Pages' | 'Actions' | 'Commands';
+type PaletteGroup =
+  | 'Recent'
+  | 'Pages'
+  | 'Actions'
+  | 'Commands'
+  | 'Search'
+  | 'Docs'
+  | 'Releases'
+  | 'Lab'
+  | 'Wallpapers';
 
 interface PaletteItem {
   id: string;
@@ -84,6 +104,7 @@ export default function ShortcutOverlays() {
   const navigate = useNavigate();
   const location = useLocation();
   const canInstall = useCanInstall();
+  const { accent, setAccent } = useAccent();
   const [overlay, setOverlay] = useState<Overlay>(null);
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
@@ -101,10 +122,10 @@ export default function ShortcutOverlays() {
     restoreFocusRef.current = null;
   }, []);
 
-  const open = useCallback((kind: Exclude<Overlay, null>) => {
+  const open = useCallback((kind: Exclude<Overlay, null>, initialQuery = '') => {
     restoreFocusRef.current = document.activeElement as HTMLElement | null;
     setOverlay(kind);
-    setQuery('');
+    setQuery(initialQuery);
     setActiveIndex(0);
   }, []);
 
@@ -115,9 +136,15 @@ export default function ShortcutOverlays() {
         window.open(to, '_blank', 'noopener,noreferrer');
         return;
       }
-      const [path, hash] = to.split('#');
+      const [pathAndQuery, hash] = to.split('#');
+      const [path, queryString] = (pathAndQuery || '').split('?');
       const targetPath = path || location.pathname;
-      if (hash && targetPath === location.pathname) {
+      const searchSuffix = queryString ? `?${queryString}` : '';
+      if (
+        hash &&
+        targetPath === location.pathname &&
+        searchSuffix === location.search
+      ) {
         scrollToSection(hash);
         return;
       }
@@ -128,7 +155,7 @@ export default function ShortcutOverlays() {
       }
       navigate(to);
     },
-    [close, location.pathname, navigate],
+    [close, location.pathname, location.search, navigate],
   );
 
   // Remember visited pages so the palette can surface recent destinations.
@@ -264,6 +291,37 @@ export default function ShortcutOverlays() {
         window.open(assetUrl('releases.xml'), '_blank', 'noopener,noreferrer');
       },
     },
+    ...ACCENTS.map((option) => {
+      const meta = ACCENT_META[option];
+      return {
+        id: `action:theme-${option}`,
+        command: `theme-${option}`,
+        label: `Accent theme: ${meta.label}`,
+        hint:
+          accent === option
+            ? `Current accent (${meta.label})`
+            : `Switch the HUD accent to ${meta.label} and save it`,
+        badge: 'theme',
+        search: `theme accent color ${option} ${meta.label} appearance switch`,
+        run: () => {
+          setAccent(option);
+          dispatchToast(`Accent theme: ${meta.label}`);
+        },
+      };
+    }),
+    {
+      id: 'action:theme-next',
+      command: 'theme-next',
+      label: 'Cycle accent theme',
+      hint: `Switch to ${ACCENT_META[nextAccentOf(accent)].label}`,
+      badge: 'theme',
+      search: 'theme accent cycle next rotate color appearance',
+      run: () => {
+        const next = nextAccentOf(accent);
+        setAccent(next);
+        dispatchToast(`Accent theme: ${ACCENT_META[next].label}`);
+      },
+    },
     {
       id: 'action:install',
       command: 'install-app',
@@ -354,9 +412,31 @@ export default function ShortcutOverlays() {
       ...actionItems,
     ];
   } else {
+    const siteMatches = searchSite(searchTerm, 18);
+    const searchOrder: Array<SearchEntryType> = [
+      'docs',
+      'release',
+      'lab',
+      'wallpaper',
+    ];
+    const searchItems: PaletteItem[] = searchOrder.flatMap((type) =>
+      siteMatches
+        .filter((entry) => entry.type === type)
+        .map((entry) => ({
+          id: `search:${entry.id}`,
+          group: searchGroupLabel(entry.type) as PaletteGroup,
+          label: entry.label,
+          hint: entry.hint,
+          badge: searchGroupLabel(entry.type),
+          search: entry.keywords,
+          kind: 'page' as const,
+          to: entry.url,
+        })),
+    );
     results = [
       ...pageItems.filter((item) => item.search.includes(searchTerm)),
       ...actionItems.filter((item) => item.search.includes(searchTerm)),
+      ...searchItems,
     ];
   }
 
@@ -374,7 +454,11 @@ export default function ShortcutOverlays() {
 
   // Open overlays from anywhere via a window event (navbar/footer triggers).
   useEffect(() => {
-    const openPalette = () => open('palette');
+    const openPalette = (event: Event) => {
+      const detail = (event as CustomEvent<{ query?: unknown }>).detail;
+      const initial = typeof detail?.query === 'string' ? detail.query : '';
+      open('palette', initial);
+    };
     const openHelp = () => open('help');
     window.addEventListener('anther:open-palette', openPalette);
     window.addEventListener('anther:open-help', openHelp);
@@ -515,7 +599,7 @@ export default function ShortcutOverlays() {
   if (!overlay) return null;
 
   const dialogLabel =
-    overlay === 'palette' ? 'Quick jump — search pages and actions' : undefined;
+    overlay === 'palette' ? 'Quick jump — search the site, pages and actions' : undefined;
 
   return createPortal(
     <div className="hud-modal" data-tone="cyan">
@@ -548,14 +632,14 @@ export default function ShortcutOverlays() {
                   aria-activedescendant={
                     results.length > 0 ? `palette-option-${safeActive}` : undefined
                   }
-                  aria-label="Search pages and actions"
+                  aria-label="Search the site, pages and actions"
                   value={query}
                   onChange={(e) => {
                     setQuery(e.target.value);
                     setActiveIndex(0);
                   }}
                   onKeyDown={onPaletteKeyDown}
-                  placeholder="Jump to a page or action — type > for commands…"
+                  placeholder="Search docs, releases, Lab, wallpapers — or > commands…"
                   autoComplete="off"
                   spellCheck={false}
                   className="min-w-0 flex-1 bg-transparent text-base text-white placeholder:text-slate-400 outline-none"
@@ -615,7 +699,7 @@ export default function ShortcutOverlays() {
                   <p role="status" className="px-3 py-8 text-center text-sm text-slate-400">
                     {isCommandMode
                       ? `No command matches “${trimmedQuery}”. Try “> copy-sha”.`
-                      : `No destinations match “${trimmedQuery}”.`}
+                      : `No results match “${trimmedQuery}”. Try a page name, docs topic or command.`}
                   </p>
                 )}
               </div>
@@ -687,6 +771,7 @@ export default function ShortcutOverlays() {
                           ['h', 'home'],
                           ['i', 'install guide'],
                           ['l', 'lab'],
+                          ['w', 'wallpapers'],
                           ['c', 'contributors'],
                           ['r', 'releases'],
                           ['d', 'donate'],
@@ -731,13 +816,17 @@ export default function ShortcutOverlays() {
                     <li className="flex items-center justify-between gap-3">
                       <span className="inline-flex items-center gap-2">
                         <SearchIcon className="h-4 w-4 text-cyan-400/80" aria-hidden="true" />
-                        Filter as you type
+                        Search docs, releases, Lab, wallpapers
                       </span>
+                      <span className="text-xs text-slate-400">grouped results</span>
+                    </li>
+                    <li className="flex items-center justify-between gap-3">
+                      <span>Filter pages and actions</span>
                       <span className="text-xs text-slate-400">name · hint · keyword</span>
                     </li>
                   </ul>
                   <div className="mt-4 flex flex-wrap gap-1.5">
-                    {['copy-sha', 'copy-email', 'toggle-cursor', 'download', 'search-github', 'install-app', 'share'].map(
+                    {['copy-sha', 'copy-email', 'toggle-cursor', 'download', 'search-github', 'install-app', 'share', 'theme-amber'].map(
                       (command) => (
                         <span key={command} className="hud-chip" data-tone="cyan">
                           &gt; {command}

@@ -1,22 +1,28 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import AnimatedContent from '../components/AnimatedContent/AnimatedContent';
+import Breadcrumbs from '../components/Breadcrumbs';
 import RepoDetailDrawer from '../components/RepoDetailDrawer';
 import SpotlightCard from '../components/SpotlightCard/SpotlightCard';
 import HudBadge from '../components/ui/HudBadge';
 import HudButton from '../components/ui/HudButton';
 import HudPanel from '../components/ui/HudPanel';
 import {
+  BookmarkFilledIcon,
+  BookmarkIcon,
   ChevronDownIcon,
   ForkIcon,
   GithubIcon,
+  LayersIcon,
   RefreshIcon,
   SearchIcon,
   StarIcon,
   UsersIcon,
 } from '../components/ui/icons';
+import { useBookmarks } from '../lib/bookmarks';
 import { SPOTLIGHT_STYLE } from '../data/contributors';
 import { GITHUB_SNAPSHOT } from '../data/githubSnapshot';
+import { dispatchToast } from '../lib/toast';
 import {
   cacheSnapshot,
   fetchGithubSnapshot,
@@ -140,9 +146,17 @@ function OwnerCard({ owner, repos }: { owner: GithubOwner; repos: GithubRepo[] }
 function RepoCard({
   repo,
   onOpen,
+  bookmarked,
+  onToggleBookmark,
+  compareRole,
+  onToggleCompare,
 }: {
   repo: GithubRepo;
   onOpen: (repo: GithubRepo) => void;
+  bookmarked: boolean;
+  onToggleBookmark: () => void;
+  compareRole: 'none' | 'a' | 'b';
+  onToggleCompare: () => void;
 }) {
   const tone = toneForOwner(repo.ownerLogin);
   return (
@@ -182,6 +196,24 @@ function RepoCard({
               Archived
             </HudBadge>
           )}
+          <button
+            type="button"
+            aria-pressed={bookmarked}
+            aria-label={
+              bookmarked
+                ? `Remove bookmark from ${repo.fullName}`
+                : `Bookmark ${repo.fullName}`
+            }
+            data-bookmark-toggle={repo.fullName}
+            onClick={onToggleBookmark}
+            className="hud-icon-btn hud-icon-btn--sm"
+          >
+            {bookmarked ? (
+              <BookmarkFilledIcon className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <BookmarkIcon className="h-4 w-4" aria-hidden="true" />
+            )}
+          </button>
         </div>
       </div>
 
@@ -234,6 +266,21 @@ function RepoCard({
           >
             Details
           </HudButton>
+          <button
+            type="button"
+            aria-pressed={compareRole !== 'none'}
+            aria-label={`Compare ${repo.fullName}`}
+            data-compare-toggle={repo.fullName}
+            onClick={onToggleCompare}
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 mono-text text-[10px] font-semibold uppercase tracking-[0.12em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 ${
+              compareRole !== 'none'
+                ? 'border-cyan-400/60 bg-cyan-400/15 text-white'
+                : 'border-neutral-800 text-slate-300 hover:border-cyan-400/50 hover:text-cyan-200'
+            }`}
+          >
+            <LayersIcon className="h-3.5 w-3.5" aria-hidden="true" />
+            {compareRole === 'a' ? 'Compare A' : compareRole === 'b' ? 'Compare B' : 'Compare'}
+          </button>
           <HudButton href={repo.htmlUrl} variant="ghost" size="sm" arrow="external">
             Repository
           </HudButton>
@@ -320,9 +367,13 @@ function pickFeatured(repos: GithubRepo[]): GithubRepo[] {
 function FeaturedProjects({
   repos,
   onOpen,
+  isBookmarked,
+  onToggleBookmark,
 }: {
   repos: GithubRepo[];
   onOpen: (repo: GithubRepo) => void;
+  isBookmarked: (fullName: string) => boolean;
+  onToggleBookmark: (repo: GithubRepo) => void;
 }) {
   if (!repos.length) return null;
   return (
@@ -369,9 +420,29 @@ function FeaturedProjects({
                       </button>
                     </h3>
                   </div>
-                  <HudBadge tone={tone} dot={false}>
-                    Featured
-                  </HudBadge>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <button
+                      type="button"
+                      aria-pressed={isBookmarked(repo.fullName)}
+                      aria-label={
+                        isBookmarked(repo.fullName)
+                          ? `Remove bookmark from ${repo.fullName}`
+                          : `Bookmark ${repo.fullName}`
+                      }
+                      data-featured-bookmark={repo.fullName}
+                      onClick={() => onToggleBookmark(repo)}
+                      className="hud-icon-btn hud-icon-btn--sm"
+                    >
+                      {isBookmarked(repo.fullName) ? (
+                        <BookmarkFilledIcon className="h-4 w-4" aria-hidden="true" />
+                      ) : (
+                        <BookmarkIcon className="h-4 w-4" aria-hidden="true" />
+                      )}
+                    </button>
+                    <HudBadge tone={tone} dot={false}>
+                      Featured
+                    </HudBadge>
+                  </div>
                 </div>
                 <p className="text-sm text-slate-400 leading-relaxed line-clamp-2 min-h-[2.6rem]">
                   {repo.description || 'No description provided yet.'}
@@ -419,6 +490,266 @@ function FeaturedProjects({
           );
         })}
       </ul>
+    </section>
+  );
+}
+
+function OrgTotals({
+  owners,
+  repos,
+}: {
+  owners: GithubOwner[];
+  repos: GithubRepo[];
+}) {
+  const rows = owners.map((owner) => {
+    const owned = repos.filter((repo) => repo.ownerLogin === owner.login);
+    return {
+      owner,
+      total: owned.length,
+      originals: owned.filter((repo) => !repo.fork).length,
+      languages: new Set(owned.map((repo) => repo.language).filter(Boolean)).size,
+      stars: owned.reduce((sum, repo) => sum + repo.stars, 0),
+      forks: owned.reduce((sum, repo) => sum + repo.forks, 0),
+      sizeKb: owned.reduce((sum, repo) => sum + repo.sizeKb, 0),
+    };
+  });
+
+  return (
+    <section aria-labelledby="org-totals-heading" className="mb-10">
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <h2
+            id="org-totals-heading"
+            className="text-xl font-extrabold tracking-tight text-white"
+          >
+            Account &amp; organisation totals
+          </h2>
+          <p className="mt-1 text-sm text-slate-400">
+            Aggregated across every repository GitHub returns for each account.
+          </p>
+        </div>
+        <span className="mono-text text-[10px] uppercase tracking-[0.16em] text-cyan-300/70">
+          Live snapshot
+        </span>
+      </div>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        {rows.map((row) => (
+          <article
+            key={row.owner.login}
+            data-org-totals={row.owner.login}
+            className="hud-frame rounded-xl border border-neutral-900 bg-neutral-950/50 p-4 sm:p-5"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-sm font-bold text-white">@{row.owner.login}</h3>
+              <HudBadge tone={toneForOwner(row.owner.login)} dot={false}>
+                {row.owner.kind === 'org' ? 'Org' : 'Developer'}
+              </HudBadge>
+            </div>
+            <dl className="mt-4 grid grid-cols-3 gap-2 text-center">
+              {[
+                { label: 'Repos', value: String(row.total), attr: 'repos' },
+                { label: 'Originals', value: String(row.originals), attr: 'originals' },
+                { label: 'Languages', value: String(row.languages), attr: 'languages' },
+                { label: 'Stars', value: fmtCount(row.stars), attr: 'stars' },
+                { label: 'Forks', value: fmtCount(row.forks), attr: 'forks' },
+                { label: 'Size', value: fmtSize(row.sizeKb), attr: 'size' },
+              ].map((item) => (
+                <div
+                  key={item.label}
+                  className="rounded-lg border border-neutral-900/70 bg-neutral-950/40 px-2 py-2"
+                >
+                  <dt className="mono-text text-[9px] uppercase tracking-[0.14em] text-slate-400">
+                    {item.label}
+                  </dt>
+                  <dd
+                    data-org-total={item.attr}
+                    className="mt-0.5 text-sm font-bold text-white"
+                  >
+                    {item.value}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+const COMPARE_ROWS: Array<{ label: string; value: (repo: GithubRepo) => string }> = [
+  { label: 'Owner', value: (repo) => repo.ownerLogin },
+  {
+    label: 'Type',
+    value: (repo) => (repo.archived ? 'Archived' : repo.fork ? 'Fork' : 'Original'),
+  },
+  { label: 'Primary language', value: (repo) => repo.language ?? 'Not detected' },
+  { label: 'Stars', value: (repo) => fmtCount(repo.stars) },
+  { label: 'Forks', value: (repo) => fmtCount(repo.forks) },
+  { label: 'Watchers', value: (repo) => fmtCount(repo.watchers) },
+  { label: 'Size', value: (repo) => fmtSize(repo.sizeKb) },
+  { label: 'License', value: (repo) => repo.license ?? 'Not specified' },
+  { label: 'Last push', value: (repo) => fmtDate(repo.pushedAt) },
+  { label: 'Created', value: (repo) => fmtDate(repo.createdAt) },
+  {
+    label: 'Topics',
+    value: (repo) => (repo.topics.length ? repo.topics.slice(0, 4).join(', ') : '—'),
+  },
+  { label: 'Homepage', value: (repo) => repo.homepage || '—' },
+];
+
+function ComparePanel({
+  repos,
+  compareA,
+  compareB,
+  onChangeA,
+  onChangeB,
+  onClear,
+}: {
+  repos: GithubRepo[];
+  compareA: string;
+  compareB: string;
+  onChangeA: (value: string) => void;
+  onChangeB: (value: string) => void;
+  onClear: () => void;
+}) {
+  const sorted = useMemo(
+    () => [...repos].sort((a, b) => a.fullName.localeCompare(b.fullName)),
+    [repos],
+  );
+  const repoA = repos.find((repo) => repo.fullName === compareA) ?? null;
+  const repoB = repos.find((repo) => repo.fullName === compareB) ?? null;
+
+  return (
+    <section
+      id="compare"
+      aria-labelledby="compare-heading"
+      data-compare-panel
+      className="hud-frame mb-8 rounded-xl border border-neutral-900 bg-neutral-950/60 p-4 sm:p-5"
+    >
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <h2
+            id="compare-heading"
+            className="text-lg font-extrabold tracking-tight text-white"
+          >
+            Compare repositories
+          </h2>
+          <p className="mt-1 text-xs text-slate-400">
+            Pick two repositories for a side-by-side metric table, or use the Compare button
+            on any repo card.
+          </p>
+        </div>
+        {(compareA || compareB) && (
+          <button
+            type="button"
+            onClick={onClear}
+            className="rounded-lg border border-neutral-800 px-2.5 py-1.5 mono-text text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-300 transition-colors hover:border-cyan-400/50 hover:text-cyan-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
+          >
+            Clear comparison
+          </button>
+        )}
+      </div>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div>
+          <label
+            htmlFor="compare-repo-a"
+            className="mono-text mb-1.5 block text-[10px] uppercase tracking-[0.18em] text-slate-400"
+          >
+            Repository A
+          </label>
+          <div className="relative">
+            <select
+              id="compare-repo-a"
+              value={compareA}
+              onChange={(event) => onChangeA(event.target.value)}
+              className={selectClass}
+            >
+              <option value="">Select repository…</option>
+              {sorted.map((repo) => (
+                <option key={repo.id} value={repo.fullName}>
+                  {repo.fullName}
+                </option>
+              ))}
+            </select>
+            <ChevronDownIcon
+              className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+              aria-hidden="true"
+            />
+          </div>
+        </div>
+        <div>
+          <label
+            htmlFor="compare-repo-b"
+            className="mono-text mb-1.5 block text-[10px] uppercase tracking-[0.18em] text-slate-400"
+          >
+            Repository B
+          </label>
+          <div className="relative">
+            <select
+              id="compare-repo-b"
+              value={compareB}
+              onChange={(event) => onChangeB(event.target.value)}
+              className={selectClass}
+            >
+              <option value="">Select repository…</option>
+              {sorted.map((repo) => (
+                <option key={repo.id} value={repo.fullName}>
+                  {repo.fullName}
+                </option>
+              ))}
+            </select>
+            <ChevronDownIcon
+              className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+              aria-hidden="true"
+            />
+          </div>
+        </div>
+      </div>
+      {repoA && repoB ? (
+        <div className="mt-5 overflow-x-auto">
+          <table
+            data-compare-table
+            className="w-full min-w-[32rem] border-collapse text-left text-xs"
+          >
+            <caption className="sr-only">
+              Side-by-side comparison of {repoA.fullName} and {repoB.fullName}
+            </caption>
+            <thead>
+              <tr className="border-b border-neutral-800">
+                <th
+                  scope="col"
+                  className="py-2 pr-3 mono-text text-[10px] uppercase tracking-[0.14em] text-slate-400"
+                >
+                  Metric
+                </th>
+                <th scope="col" className="py-2 pr-3 text-sm font-bold text-white">
+                  {repoA.fullName}
+                </th>
+                <th scope="col" className="py-2 text-sm font-bold text-white">
+                  {repoB.fullName}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {COMPARE_ROWS.map((row) => (
+                <tr key={row.label} className="border-b border-neutral-900/70 last:border-b-0">
+                  <th scope="row" className="py-2 pr-3 font-medium text-slate-400">
+                    {row.label}
+                  </th>
+                  <td className="break-words py-2 pr-3 text-slate-200">{row.value(repoA)}</td>
+                  <td className="break-words py-2 text-slate-200">{row.value(repoB)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <p className="mt-4 rounded-lg border border-neutral-900 bg-neutral-950/40 px-3 py-2.5 text-xs text-slate-400">
+          Select two repositories to compare size, stars, forks, language, license and dates
+          side by side.
+        </p>
+      )}
     </section>
   );
 }
@@ -630,6 +961,14 @@ export default function Lab() {
   const [showForks, setShowForks] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
   const repoParam = searchParams.get('repo');
+  const { bookmarks, isBookmarked, toggleBookmark } = useBookmarks();
+  const [onlyBookmarked, setOnlyBookmarked] = useState(false);
+  const [compareA, setCompareA] = useState('');
+  const [compareB, setCompareB] = useState('');
+  const bookmarkSet = useMemo(
+    () => new Set(bookmarks.map((name) => name.toLowerCase())),
+    [bookmarks],
+  );
 
   const openRepo = useCallback(
     (repo: GithubRepo) => {
@@ -665,12 +1004,55 @@ export default function Lab() {
   );
 
   const hasActiveFilters =
-    query.trim() !== '' || ownerFilter !== 'all' || languageFilter !== 'all';
+    query.trim() !== '' ||
+    ownerFilter !== 'all' ||
+    languageFilter !== 'all' ||
+    onlyBookmarked;
   const clearFilters = () => {
     setQuery('');
     setOwnerFilter('all');
     setLanguageFilter('all');
+    setOnlyBookmarked(false);
   };
+
+  const toggleBookmarkWithToast = (repo: GithubRepo) => {
+    const now = toggleBookmark(repo.fullName);
+    dispatchToast(now ? `${repo.name} bookmarked` : `${repo.name} removed from bookmarks`);
+  };
+
+  const toggleCompare = (repo: GithubRepo) => {
+    const name = repo.fullName;
+    if (compareA === name) {
+      setCompareA('');
+      return;
+    }
+    if (compareB === name) {
+      setCompareB('');
+      return;
+    }
+    if (!compareA) {
+      setCompareA(name);
+      dispatchToast(`${name} selected for comparison (1 of 2)`);
+      return;
+    }
+    if (!compareB) {
+      setCompareB(name);
+      dispatchToast(`${name} selected for comparison (2 of 2)`);
+      return;
+    }
+    dispatchToast('Comparison is full — clear one of the two repositories first');
+  };
+
+  const compareRole = (repo: GithubRepo): 'none' | 'a' | 'b' => {
+    if (compareA === repo.fullName) return 'a';
+    if (compareB === repo.fullName) return 'b';
+    return 'none';
+  };
+
+  const bookmarkedRepos = useMemo(
+    () => snapshot.repos.filter((repo) => bookmarkSet.has(repo.fullName.toLowerCase())),
+    [snapshot.repos, bookmarkSet],
+  );
 
   // Render the snapshot instantly, then refresh live from GitHub.
   useEffect(() => {
@@ -701,6 +1083,7 @@ export default function Lab() {
     const q = query.trim().toLowerCase();
     const filtered = snapshot.repos.filter((repo) => {
       if (!showForks && repo.fork) return false;
+      if (onlyBookmarked && !bookmarkSet.has(repo.fullName.toLowerCase())) return false;
       if (ownerFilter !== 'all' && repo.ownerLogin !== ownerFilter) return false;
       if (languageFilter !== 'all' && repo.language !== languageFilter) return false;
       if (!q) return true;
@@ -728,7 +1111,7 @@ export default function Lab() {
       default:
         return [...filtered].sort(byRecent);
     }
-  }, [snapshot, query, ownerFilter, languageFilter, sort, showForks]);
+  }, [snapshot, query, ownerFilter, languageFilter, sort, showForks, onlyBookmarked, bookmarkSet]);
 
   const forkCount = snapshot.repos.filter((r) => r.fork).length;
   const generated = new Date(snapshot.generatedAt);
@@ -741,7 +1124,15 @@ export default function Lab() {
         style={{ animationDelay: '2s' }}
       />
 
-      <header className="max-w-7xl mx-auto px-4 sm:px-6 pt-14 sm:pt-20 pb-8 sm:pb-10 text-center">
+      <header className="max-w-7xl mx-auto px-4 sm:px-6 pt-10 sm:pt-16 pb-8 sm:pb-10 text-center">
+        <div className="flex justify-center">
+          <Breadcrumbs
+            items={[
+              { name: 'Home', path: '/' },
+              { name: 'The Lab', path: '/lab/' },
+            ]}
+          />
+        </div>
         <HudButton to="/" variant="ghost" size="sm" arrow="left" className="mb-5">
           Return to Main Operations Terminal
         </HudButton>
@@ -784,6 +1175,8 @@ export default function Lab() {
       >
         <StatStrip snapshot={snapshot} />
 
+        <OrgTotals owners={snapshot.owners} repos={snapshot.repos} />
+
         <section aria-labelledby="insights-heading" className="mb-10">
           <h2 id="insights-heading" className="sr-only">
             Repository insights
@@ -794,7 +1187,94 @@ export default function Lab() {
           </div>
         </section>
 
-        <FeaturedProjects repos={featuredRepos} onOpen={openRepo} />
+        <FeaturedProjects
+          repos={featuredRepos}
+          onOpen={openRepo}
+          isBookmarked={isBookmarked}
+          onToggleBookmark={toggleBookmarkWithToast}
+        />
+
+        {bookmarkedRepos.length > 0 && (
+          <section aria-labelledby="bookmarks-heading" className="mb-10" data-bookmarks-section>
+            <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
+              <div>
+                <h2
+                  id="bookmarks-heading"
+                  className="flex items-center gap-2 text-xl font-extrabold tracking-tight text-white"
+                >
+                  <BookmarkFilledIcon className="h-4 w-4 text-cyan-300" aria-hidden="true" />
+                  Your pinned repositories
+                </h2>
+                <p className="mt-1 text-sm text-slate-400">
+                  Bookmarks saved in this browser only ({bookmarkedRepos.length}).
+                </p>
+              </div>
+            </div>
+            <ul className="m-0 grid list-none grid-cols-1 gap-4 p-0 md:grid-cols-2 xl:grid-cols-3">
+              {bookmarkedRepos.map((repo) => {
+                const tone = toneForOwner(repo.ownerLogin);
+                return (
+                  <li key={repo.id} data-bookmark-repo={repo.fullName}>
+                    <article className="hud-frame flex h-full flex-col gap-2 rounded-xl border border-neutral-900 bg-neutral-950/50 p-4 sm:p-5">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="truncate mono-text text-[10px] uppercase tracking-[0.14em] text-slate-400">
+                            {repo.ownerLogin}
+                          </p>
+                          <h3 className="mt-0.5 truncate text-base font-bold text-white">
+                            <button
+                              type="button"
+                              onClick={() => openRepo(repo)}
+                              className="text-left transition-colors hover:text-cyan-300 focus-visible:text-cyan-300 focus-visible:outline-none focus-visible:underline decoration-cyan-400/60 underline-offset-4"
+                              aria-label={`Open details for ${repo.fullName}`}
+                            >
+                              {repo.name}
+                            </button>
+                          </h3>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-1.5">
+                          <HudBadge tone={tone} dot={false}>
+                            Pinned
+                          </HudBadge>
+                          <button
+                            type="button"
+                            aria-label={`Remove bookmark from ${repo.fullName}`}
+                            onClick={() => toggleBookmarkWithToast(repo)}
+                            className="hud-icon-btn hud-icon-btn--sm"
+                          >
+                            <BookmarkFilledIcon className="h-4 w-4" aria-hidden="true" />
+                          </button>
+                        </div>
+                      </div>
+                      <p className="line-clamp-2 text-xs leading-relaxed text-slate-400">
+                        {repo.description || 'No description provided yet.'}
+                      </p>
+                      <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 pt-2 text-xs text-slate-400">
+                        {repo.language && (
+                          <span className="inline-flex items-center gap-1.5">
+                            <span
+                              aria-hidden="true"
+                              className="h-2.5 w-2.5 rounded-full"
+                              style={{ backgroundColor: languageColor(repo.language) }}
+                            />
+                            {repo.language}
+                          </span>
+                        )}
+                        <span className="inline-flex items-center gap-1" title="Stars">
+                          <StarIcon className="h-3.5 w-3.5 text-amber-300/90" aria-hidden="true" />
+                          {fmtCount(repo.stars)}
+                        </span>
+                        <span className="mono-text text-[10px] uppercase tracking-[0.12em] text-slate-400">
+                          {timeAgo(repo.pushedAt)}
+                        </span>
+                      </div>
+                    </article>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )}
 
         <section aria-labelledby="owners-heading" className="mb-10">
           <h2 id="owners-heading" className="sr-only">
@@ -914,6 +1394,26 @@ export default function Lab() {
                 />
               </span>
             </button>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={onlyBookmarked}
+              aria-label={`Bookmarked only (${bookmarks.length})`}
+              data-bookmarks-only
+              onClick={() => setOnlyBookmarked((value) => !value)}
+              className="inline-flex items-center gap-2 rounded-full border border-neutral-800 bg-neutral-950/70 px-3 py-1.5 text-xs text-slate-300 transition hover:border-cyan-400/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
+            >
+              <BookmarkIcon className="h-3.5 w-3.5 text-cyan-300" aria-hidden="true" />
+              Bookmarked only ({bookmarks.length})
+              <span
+                aria-hidden="true"
+                className={`relative h-4 w-8 rounded-full transition-colors ${onlyBookmarked ? 'bg-cyan-500' : 'bg-neutral-700'}`}
+              >
+                <span
+                  className={`absolute top-0.5 h-3 w-3 rounded-full bg-white transition-all ${onlyBookmarked ? 'left-[1.125rem]' : 'left-0.5'}`}
+                />
+              </span>
+            </button>
             <p className="mono-text text-[10px] uppercase tracking-[0.14em] text-slate-400" role="status">
               Showing {visibleRepos.length} of {snapshot.repos.length} repositories
             </p>
@@ -929,6 +1429,18 @@ export default function Lab() {
           </div>
         </HudPanel>
 
+        <ComparePanel
+          repos={snapshot.repos}
+          compareA={compareA}
+          compareB={compareB}
+          onChangeA={setCompareA}
+          onChangeB={setCompareB}
+          onClear={() => {
+            setCompareA('');
+            setCompareB('');
+          }}
+        />
+
         {visibleRepos.length > 0 ? (
           <ul className="grid grid-cols-1 gap-5 sm:gap-6 md:grid-cols-2 xl:grid-cols-3 list-none p-0 m-0">
             {visibleRepos.map((repo, i) => (
@@ -943,16 +1455,29 @@ export default function Lab() {
                   once
                   className="h-full"
                 >
-                  <RepoCard repo={repo} onOpen={openRepo} />
+                  <RepoCard
+                    repo={repo}
+                    onOpen={openRepo}
+                    bookmarked={bookmarkSet.has(repo.fullName.toLowerCase())}
+                    onToggleBookmark={() => toggleBookmarkWithToast(repo)}
+                    compareRole={compareRole(repo)}
+                    onToggleCompare={() => toggleCompare(repo)}
+                  />
                 </AnimatedContent>
               </li>
             ))}
           </ul>
         ) : (
           <HudPanel tone="slate" innerClassName="p-8 sm:p-10 text-center">
-            <p className="text-lg font-bold text-white">No projects match those filters</p>
+            <p className="text-lg font-bold text-white">
+              {onlyBookmarked && bookmarkedRepos.length === 0
+                ? 'No bookmarked repositories yet'
+                : 'No projects match those filters'}
+            </p>
             <p className="mt-2 text-sm text-slate-400">
-              Try a different search term, or clear the owner and language filters above.
+              {onlyBookmarked && bookmarkedRepos.length === 0
+                ? 'Use the bookmark icon on any repository card to pin it here for this browser.'
+                : 'Try a different search term, or clear the owner and language filters above.'}
             </p>
           </HudPanel>
         )}

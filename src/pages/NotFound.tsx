@@ -6,16 +6,33 @@ import Meteors from '../components/premium/Meteors';
 import HudBadge from '../components/ui/HudBadge';
 import HudButton from '../components/ui/HudButton';
 import HudPanel from '../components/ui/HudPanel';
-import { AlertTriangleIcon, TerminalIcon } from '../components/ui/icons';
+import {
+  AlertTriangleIcon,
+  HistoryIcon,
+  TerminalIcon,
+} from '../components/ui/icons';
+import {
+  ACCENTS,
+  ACCENT_META,
+  applyPreview,
+  getAccent,
+  getPersistedAccent,
+  isAccent,
+  previewAccent,
+  setAccent,
+  useAccent,
+} from '../lib/accent';
 import { copyToClipboard } from '../lib/browser-actions';
 import { decodedContactEmail } from '../lib/firebase';
 import { formatBytes, RELEASES_SNAPSHOT } from '../lib/releases';
+import { openSiteSearch } from '../lib/shortcuts';
 import { dispatchToast } from '../lib/toast';
 
 const QUICK_ROUTES = [
   { label: 'Install Guide', to: '/docs' },
   { label: 'Releases', to: '/releases' },
   { label: 'The Lab', to: '/lab' },
+  { label: 'Wallpapers', to: '/wallpapers' },
   { label: 'Contributors', to: '/contributors' },
   { label: 'Contact', to: '/contact' },
 ] as const;
@@ -25,6 +42,8 @@ const ROUTES: Record<string, string> = {
   docs: '/docs',
   install: '/docs',
   lab: '/lab',
+  wallpapers: '/wallpapers',
+  wallpaper: '/wallpapers',
   contributors: '/contributors',
   team: '/contributors',
   donate: '/donate',
@@ -33,14 +52,31 @@ const ROUTES: Record<string, string> = {
   account: '/account',
 };
 
+const CANONICAL_ROUTES = [
+  '/',
+  '/docs',
+  '/releases',
+  '/lab',
+  '/wallpapers',
+  '/contributors',
+  '/donate',
+  '/contact',
+  '/login',
+  '/account',
+];
+
 const HELP_LINES = [
   'help                 show this command list',
   'ls                   list site routes and release pages',
+  'open <route>         navigate to a route (lab, docs, wallpapers, releases…)',
   'home | docs | lab     navigate to a core node',
   'releases [id]        open the release archive or a release page',
   'download [file]      open the latest release asset in a new tab',
+  'search-site <q>      find docs, releases, Lab and wallpapers (alias: find)',
   'copy-email           copy the AntherOS contact email',
   'github | search <q>  open GitHub org / repository search',
+  'theme [preview|apply] <accent>  preview or save cyan / amber / violet',
+  'neofetch             show HUD system diagnostics',
   'whoami | pwd | date  inspect the diagnostic session',
   'sudo <cmd>           attempt privileged access (spoiler: denied)',
   'clear | history      clear output / show command history',
@@ -52,11 +88,16 @@ const COMMAND_NAMES = [
   'home',
   'docs',
   'install',
+  'open',
   'releases',
   'download',
+  'search-site',
+  'find',
   'copy-email',
   'github',
   'search',
+  'theme',
+  'neofetch',
   'whoami',
   'pwd',
   'echo',
@@ -68,6 +109,22 @@ const COMMAND_NAMES = [
   'cat',
   'exit',
 ];
+
+const COMMANDS_WITH_ARG = new Set([
+  'releases',
+  'download',
+  'search',
+  'search-site',
+  'find',
+  'open',
+  'theme',
+  'cat',
+  'echo',
+  'sudo',
+]);
+
+const THEME_USAGE =
+  'usage: theme preview <cyan|amber|violet> · theme apply [cyan|amber|violet]';
 
 type LineKind = 'input' | 'out' | 'muted' | 'error';
 
@@ -87,6 +144,8 @@ const makeLine = (kind: LineKind, text: string): TerminalLine => ({
 export default function NotFound() {
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
+  const { accent: activeAccent } = useAccent();
+  const accentMeta = ACCENT_META[activeAccent];
   const missingRoute = `${pathname}${search}` || '/';
   const [lines, setLines] = useState<TerminalLine[]>(() => [
     makeLine('input', `resolve-route --path "${missingRoute}"`),
@@ -97,8 +156,21 @@ export default function NotFound() {
   const [input, setInput] = useState('');
   const [history, setHistory] = useState<string[]>([]);
   const [historyIndex, setHistoryIndex] = useState(-1);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const outputRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+
+  useEffect(() => {
+    if (!historyOpen) return undefined;
+    const onPointerDown = (event: PointerEvent) => {
+      if (!formRef.current?.contains(event.target as Node)) {
+        setHistoryOpen(false);
+      }
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => document.removeEventListener('pointerdown', onPointerDown);
+  }, [historyOpen]);
 
   useEffect(() => {
     const el = outputRef.current;
@@ -142,10 +214,119 @@ export default function NotFound() {
       case 'help':
         append('out', ...HELP_LINES);
         return;
+      case 'open': {
+        const needle = rest.trim().toLowerCase().replace(/^\/+|\/+$/g, '');
+        if (!needle) {
+          append('out', `usage: open <route> — available: ${CANONICAL_ROUTES.join(' ')}`);
+          return;
+        }
+        const target =
+          ROUTES[needle] ??
+          (needle === 'releases' || needle === 'release' ? '/releases' : undefined);
+        if (!target) {
+          append(
+            'error',
+            `route not found: ${rest.trim()} — available: ${CANONICAL_ROUTES.join(' ')}`,
+          );
+          return;
+        }
+        append('out', `→ opening ${target} …`);
+        navigate(target);
+        return;
+      }
+      case 'search-site':
+      case 'find': {
+        const query = rest.trim();
+        if (!query) {
+          append('error', 'usage: search-site <query>');
+          return;
+        }
+        append('out', `→ opening site search for "${query}" …`);
+        openSiteSearch(query);
+        return;
+      }
+      case 'neofetch': {
+        const current = getAccent();
+        const saved = getPersistedAccent();
+        const previewing = current !== saved;
+        append(
+          'out',
+          '┌──────────────────────────────────┐',
+          '│       A N T H E R O S  H U D     │',
+          '└──────────────────────────────────┘',
+          'guest@antheros',
+          '-------------------',
+          'OS: AntherOS Web · 404 diagnostic node',
+          'Kernel: React 19 · Vite 8 · TypeScript',
+          'Shell: antheros://diagnostics',
+          `Accent: ${ACCENT_META[current].label}${previewing ? ' (preview — not saved)' : ' (saved)'}`,
+          `Viewport: ${window.innerWidth}x${window.innerHeight}`,
+          `Locale: ${navigator.language || 'en'}`,
+          `Route: ${missingRoute}`,
+        );
+        return;
+      }
+      case 'theme': {
+        const parts = rest.split(/\s+/).filter(Boolean);
+        const sub = (parts[0] || '').toLowerCase();
+        const target = parts.slice(1).join(' ').toLowerCase();
+        if (!sub || sub === 'list' || sub === 'status') {
+          const current = getAccent();
+          const saved = getPersistedAccent();
+          append(
+            'out',
+            `current: ${current}${current !== saved ? ' (preview, not saved)' : ' (saved)'}`,
+            `available: ${ACCENTS.join(', ')}`,
+            THEME_USAGE,
+          );
+          return;
+        }
+        if (sub === 'preview') {
+          if (!isAccent(target)) {
+            append(
+              'error',
+              target
+                ? `unknown accent: ${target} — choose ${ACCENTS.join(', ')}`
+                : `missing accent — choose ${ACCENTS.join(', ')}`,
+            );
+            return;
+          }
+          previewAccent(target);
+          append(
+            'out',
+            `◐ previewing ${ACCENT_META[target].label} — run "theme apply" to save it`,
+          );
+          return;
+        }
+        if (sub === 'apply') {
+          if (!target) {
+            const applied = applyPreview();
+            append('out', `✓ accent saved: ${ACCENT_META[applied].label}`);
+            return;
+          }
+          if (!isAccent(target)) {
+            append('error', `unknown accent: ${target} — choose ${ACCENTS.join(', ')}`);
+            return;
+          }
+          setAccent(target);
+          append('out', `✓ accent saved: ${ACCENT_META[target].label}`);
+          return;
+        }
+        if (isAccent(sub)) {
+          previewAccent(sub);
+          append(
+            'out',
+            `◐ previewing ${ACCENT_META[sub].label} — run "theme apply" to save it`,
+          );
+          return;
+        }
+        append('error', `unknown theme action: ${parts[0]} — ${THEME_USAGE}`);
+        return;
+      }
       case 'ls':
         append(
           'out',
-          '/  /docs  /releases  /lab  /contributors  /donate  /contact  /login  /account',
+          '/  /docs  /releases  /lab  /wallpapers  /contributors  /donate  /contact  /login  /account',
           ...RELEASES_SNAPSHOT.releases.map(
             (release) => `/releases/${release.slug}  (${release.title})`,
           ),
@@ -272,6 +453,11 @@ export default function NotFound() {
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'Escape' && historyOpen) {
+      event.preventDefault();
+      setHistoryOpen(false);
+      return;
+    }
     if (event.key === 'ArrowUp') {
       event.preventDefault();
       if (!history.length) return;
@@ -301,7 +487,7 @@ export default function NotFound() {
         ? COMMAND_NAMES.filter((name) => name.startsWith(prefix))
         : COMMAND_NAMES;
       if (matches.length > 0) {
-        setInput(prefix === 'releases' || prefix === 'download' || prefix === 'search' ? matches[0] : `${matches[0]} `);
+        setInput(COMMANDS_WITH_ARG.has(matches[0]) ? `${matches[0]} ` : matches[0]);
       }
     }
   };
@@ -360,7 +546,7 @@ export default function NotFound() {
                 mode="slices"
                 trigger="hover"
                 enableShadows
-                shadowColors={['#22d3ee', '#f43f5e']}
+                shadowColors={[accentMeta.color, '#f43f5e']}
                 speed={0.55}
                 intensity={0.55}
                 offset={10}
@@ -449,9 +635,42 @@ export default function NotFound() {
               )}
             </div>
             <form
+              ref={formRef}
               onSubmit={handleSubmit}
               className="relative flex items-center gap-2 border-t border-neutral-800/80 bg-[#02050b] px-4 py-3"
             >
+              {historyOpen && (
+                <div
+                  role="menu"
+                  aria-label="Command history"
+                  data-terminal-history-menu
+                  className="absolute bottom-full right-3 z-20 mb-2 max-h-56 w-72 max-w-[calc(100vw-2.5rem)] overflow-y-auto rounded-lg border border-neutral-800 bg-[#050a14] p-1.5 shadow-2xl"
+                >
+                  {history.length === 0 ? (
+                    <p className="px-2.5 py-2 text-xs text-slate-400">
+                      No commands yet — run something first.
+                    </p>
+                  ) : (
+                    history.map((item, i) => (
+                      <button
+                        key={`${i}-${item}`}
+                        type="button"
+                        role="menuitem"
+                        data-history-command={item}
+                        onClick={() => {
+                          setHistoryOpen(false);
+                          runCommand(item);
+                          inputRef.current?.focus();
+                        }}
+                        className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left mono-text text-[11px] text-slate-200 transition-colors hover:bg-white/5 focus-visible:bg-white/5 focus-visible:outline-none"
+                      >
+                        <span className="w-5 shrink-0 text-right text-slate-500">{i + 1}</span>
+                        <span className="truncate">{item}</span>
+                      </button>
+                    ))
+                  )}
+                </div>
+              )}
               <label htmlFor="diagnostic-command" className="shrink-0 text-cyan-400 mono-text text-xs">
                 $
               </label>
@@ -469,6 +688,18 @@ export default function NotFound() {
                 aria-label="Diagnostic terminal command"
                 className="min-w-0 flex-1 bg-transparent text-xs text-white placeholder:text-slate-400 outline-none mono-text"
               />
+              <button
+                type="button"
+                aria-haspopup="menu"
+                aria-expanded={historyOpen}
+                aria-label="Command history"
+                data-terminal-history-toggle
+                onClick={() => setHistoryOpen((open) => !open)}
+                className="inline-flex shrink-0 items-center gap-1 rounded-md border border-neutral-800 px-2 py-1 mono-text text-[10px] uppercase tracking-[0.12em] text-slate-300 transition-colors hover:border-cyan-400/50 hover:text-cyan-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
+              >
+                <HistoryIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="hidden sm:inline">History</span>
+              </button>
               <button
                 type="submit"
                 className="shrink-0 rounded-md border border-neutral-800 px-2.5 py-1 mono-text text-[10px] uppercase tracking-[0.12em] text-slate-300 transition-colors hover:border-cyan-400/50 hover:text-cyan-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"

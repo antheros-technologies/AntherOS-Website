@@ -15,6 +15,10 @@
     "title": "AntherOS | The Lab — Everything Anagh Has Built",
     "description": "Every public project from anagh9090, antheros-technologies and deelum-lang — auto-updated live from GitHub."
   },
+  "/wallpapers": {
+    "title": "Wallpaper Gallery | AntherOS",
+    "description": "Original AntherOS HUD wallpapers in optimized WebP sizes, plus a PR-managed manifest for real community wallpaper submissions."
+  },
   "/contributors": {
     "title": "AntherOS | Core Development Contributors",
     "description": "Meet the architects and documenters maintaining the AntherOS codebase, kernel components and system documentation."

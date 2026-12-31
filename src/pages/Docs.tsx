@@ -1,15 +1,31 @@
 import { Link } from 'react-router-dom';
 import AnimatedContent from '../components/AnimatedContent/AnimatedContent';
+import Breadcrumbs from '../components/Breadcrumbs';
+import BuildTracker from '../components/BuildTracker';
 import CodeBlock from '../components/CodeBlock';
 import JsonLd from '../components/JsonLd';
+import TroubleshootWizard from '../components/TroubleshootWizard';
 import HudBadge from '../components/ui/HudBadge';
 import HudButton from '../components/ui/HudButton';
 import HudPanel from '../components/ui/HudPanel';
 import SectionIntro from '../components/ui/SectionIntro';
-import { AlertTriangleIcon, TerminalIcon } from '../components/ui/icons';
+import {
+  AlertTriangleIcon,
+  CopyIcon,
+  PrinterIcon,
+  TerminalIcon,
+} from '../components/ui/icons';
+import { ALL_BUILD_COMMANDS, BUILD_COMMANDS } from '../data/build-commands';
+import docsContent from '../data/docs-content.json';
+import { copyToClipboard } from '../lib/browser-actions';
+import { faqJsonLd } from '../lib/structured-data';
+import { dispatchToast } from '../lib/toast';
 
 const CORE_REPO = 'https://github.com/antheros-technologies/AntherOS-Core';
 const SITE_ORIGIN = 'https://antheros.org';
+const PIPELINE_STAGES = docsContent.pipeline;
+const TROUBLESHOOTING = docsContent.troubleshooting;
+const FAQ = docsContent.faq;
 
 const DOCS_HOWTO = {
   '@context': 'https://schema.org',
@@ -73,66 +89,16 @@ const REQUIREMENTS = [
   },
 ] as const;
 
-const PIPELINE_STAGES = [
-  {
-    index: '01',
-    title: 'Wallpaper deployment',
-    body: 'Replaces backgrounds in /usr/share/backgrounds/cosmic/ with the curated AntherOS wallpaper suite.',
-  },
-  {
-    index: '02',
-    title: 'Plymouth boot theme',
-    body: 'Installs the anther-default splash theme into /usr/share/plymouth/themes/ and regenerates initramfs.',
-  },
-  {
-    index: '03',
-    title: 'Desktop overrides',
-    body: 'Deploys COSMIC profiles into /etc/skel/.config/cosmic/ so new users inherit consistent defaults.',
-  },
-  {
-    index: '04',
-    title: 'APT reconciliation',
-    body: 'Purges packages listed in removed_packages.txt, then installs everything in installed_packages.txt.',
-  },
-  {
-    index: '05',
-    title: 'Flatpak deployment',
-    body: 'Ensures the Flathub remote is active and installs applications listed in flatpaks.txt system-wide.',
-  },
-  {
-    index: '06',
-    title: 'Cache cleanup',
-    body: 'Runs autoremove and clears temporary APT archives to leave a clean system state.',
-  },
-] as const;
-
-const FAQ = [
-  {
-    q: 'Where can I download an AntherOS ISO?',
-    a: 'AntherOS-Core currently ships as a reproducible transformation pipeline rather than pre-baked ISO files. Any published release assets are listed on the Releases page. Historical MK1 ISO metadata is kept there for reference, but the MK1 binary is not currently mirrored on GitHub.',
-  },
-  {
-    q: 'Can I run the build script on Ubuntu or another distro?',
-    a: 'The pipeline is written for Pop!_OS with the COSMIC desktop and is not supported on other distributions. Package names, COSMIC configuration paths and Plymouth assets assume Pop!_OS.',
-  },
-  {
-    q: 'Will the transformation erase my files?',
-    a: 'The script changes system packages, boot assets and desktop defaults, and APT reconciliation can remove packages listed in removed_packages.txt. Back up your data and use a fresh Pop!_OS installation when possible.',
-  },
-  {
-    q: 'What do I do if the build script stops partway through?',
-    a: 'Read the last error in the terminal. Most failures come from a missing flatpak remote, an interrupted apt lock or no network connection. Fix the issue, then re-run sudo ./build.sh — the stages are safe to repeat.',
-  },
-  {
-    q: 'Is AntherOS open source?',
-    a: 'Yes. AntherOS-Core source scripts and configuration are released under GPL-3.0, built on top of Pop!_OS and the COSMIC desktop environment.',
-  },
-] as const;
-
 export default function Docs() {
+  const copyAllCommands = async () => {
+    const ok = await copyToClipboard(ALL_BUILD_COMMANDS);
+    dispatchToast(ok ? 'All build commands copied' : 'Could not copy build commands');
+  };
+
   return (
     <>
       <JsonLd id="docs" data={DOCS_HOWTO} />
+      <JsonLd id="faq" data={faqJsonLd(FAQ)} />
       <div className="cyber-grid" />
       <div className="grid-fade" />
       <div className="fixed top-0 left-1/4 w-[300px] sm:w-[500px] h-[300px] sm:h-[500px] bg-cyan-500/5 rounded-full blur-[100px] sm:blur-[140px] pointer-events-none animate-pulse-glow -z-20" />
@@ -142,7 +108,13 @@ export default function Docs() {
       />
 
       <header className="relative max-w-5xl mx-auto px-4 sm:px-6 pt-12 sm:pt-20 pb-10 sm:pb-12 w-full">
-        <HudButton to="/" variant="ghost" size="sm" arrow="left" className="mb-6">
+        <Breadcrumbs
+          items={[
+            { name: 'Home', path: '/' },
+            { name: 'Install Guide', path: '/docs/' },
+          ]}
+        />
+        <HudButton to="/" variant="ghost" size="sm" arrow="left" className="mb-6 no-print">
           Return to Core Node
         </HudButton>
         <div className="mb-5">
@@ -172,6 +144,30 @@ export default function Docs() {
             </a>
           ))}
         </nav>
+        <div className="docs-toolbar mt-6 flex flex-wrap items-center gap-2 no-print">
+          <HudButton
+            type="button"
+            variant="primary"
+            size="sm"
+            onClick={() => void copyAllCommands()}
+          >
+            <span className="inline-flex items-center gap-2">
+              <CopyIcon className="h-3.5 w-3.5" aria-hidden="true" />
+              Copy all build commands
+            </span>
+          </HudButton>
+          <HudButton
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={() => window.print()}
+          >
+            <span className="inline-flex items-center gap-2">
+              <PrinterIcon className="h-3.5 w-3.5" aria-hidden="true" />
+              Print guide
+            </span>
+          </HudButton>
+        </div>
       </header>
 
       <main id="main-content" tabIndex={-1} className="flex-grow w-full max-w-5xl mx-auto px-4 sm:px-6 pb-16 sm:pb-24 relative z-10 space-y-10">
@@ -256,10 +252,7 @@ export default function Docs() {
                   Start on a clean Pop!_OS installation with network access, then clone
                   AntherOS-Core and enter the source directory.
                 </p>
-                <CodeBlock
-                  label="terminal"
-                  code={'git clone https://github.com/antheros-technologies/AntherOS-Core.git\ncd AntherOS-Core/source'}
-                />
+                <CodeBlock label="terminal" code={BUILD_COMMANDS.clone} />
               </HudPanel>
             </li>
 
@@ -276,10 +269,7 @@ export default function Docs() {
                   list currently installed Flatpak apps into <code className="text-slate-300">flatpaks.txt</code>{' '}
                   to customise what gets deployed on the next stage.
                 </p>
-                <CodeBlock
-                  label="terminal"
-                  code={'{ ls -1 /var/lib/flatpak/app/ 2>/dev/null; ls -1 ~/.local/share/flatpak/app/ 2>/dev/null; } | sort -u > flatpaks.txt'}
-                />
+                <CodeBlock label="terminal" code={BUILD_COMMANDS.flatpaks} />
               </HudPanel>
             </li>
 
@@ -292,7 +282,7 @@ export default function Docs() {
                 <p className="text-sm text-slate-400 mb-4">
                   Grant execute permissions to the main transformation script.
                 </p>
-                <CodeBlock label="terminal" code="chmod +x build.sh" />
+                <CodeBlock label="terminal" code={BUILD_COMMANDS.chmod} />
               </HudPanel>
             </li>
 
@@ -306,7 +296,7 @@ export default function Docs() {
                   Execute the pipeline with sudo, wait for all six stages to finish, then reboot
                   into your AntherOS desktop.
                 </p>
-                <CodeBlock label="terminal" code={'sudo ./build.sh\nsudo reboot'} />
+                <CodeBlock label="terminal" code={BUILD_COMMANDS.run} />
               </HudPanel>
             </li>
           </ol>
@@ -318,6 +308,9 @@ export default function Docs() {
             eyebrow="Execution pipeline"
             title="What build.sh changes"
           />
+          <div className="mt-6">
+            <BuildTracker stages={PIPELINE_STAGES} />
+          </div>
           <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {PIPELINE_STAGES.map((stage) => (
               <div
@@ -384,40 +377,27 @@ export default function Docs() {
             eyebrow="Troubleshooting"
             title="Common failures and fixes"
           />
-          <div className="mt-6 space-y-3">
-            {[
-              {
-                problem: 'Permission denied: ./build.sh',
-                fix: 'Run chmod +x build.sh in the source directory before executing the script.',
-              },
-              {
-                problem: 'Could not get lock /var/lib/dpkg/lock-frontend',
-                fix: 'Another APT process is still running, or a background update is finishing. Wait for it to complete, or reboot and run sudo ./build.sh again.',
-              },
-              {
-                problem: 'Flatpak remote flathub is missing',
-                fix: 'Add it once with flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo, then re-run the build script.',
-              },
-              {
-                problem: 'Network or download errors during APT/Flatpak stages',
-                fix: 'Check your connection and DNS, then re-run the script. Completed stages are safe to repeat.',
-              },
-              {
-                problem: 'Boot splash has not changed after the build',
-                fix: 'Make sure the pipeline finished cleanly and then run sudo update-initramfs -u, or reboot after the script completes.',
-              },
-            ].map((item) => (
-              <div
-                key={item.problem}
-                className="rounded-xl border border-neutral-900 bg-neutral-950/50 p-4 sm:p-5"
-              >
-                <p className="text-sm font-bold text-white">
-                  <span className="text-rose-300" aria-hidden="true">! </span>
-                  {item.problem}
-                </p>
-                <p className="mt-1.5 text-sm text-slate-400 leading-relaxed">{item.fix}</p>
-              </div>
-            ))}
+          <div className="mt-6 space-y-4">
+            <TroubleshootWizard items={TROUBLESHOOTING} />
+            <div className="space-y-3">
+              {TROUBLESHOOTING.map((item) => (
+                <div
+                  key={item.problem}
+                  className="rounded-xl border border-neutral-900 bg-neutral-950/50 p-4 sm:p-5"
+                >
+                  <p className="text-sm font-bold text-white">
+                    <span className="text-rose-300" aria-hidden="true">! </span>
+                    {item.problem}
+                  </p>
+                  <p className="mt-1.5 text-sm text-slate-400 leading-relaxed">{item.fix}</p>
+                  {item.command && (
+                    <p className="mt-2 mono-text text-xs text-cyan-300/90 break-all">
+                      $ {item.command}
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
           </div>
         </section>
 

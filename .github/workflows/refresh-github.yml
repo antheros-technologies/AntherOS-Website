@@ -1,8 +1,10 @@
-name: Refresh GitHub snapshot
+name: Refresh GitHub snapshots
 
-# Keeps src/data/githubSnapshot.ts current so the Lab page's instant-render
-# snapshot never goes stale between site deploys. The page also refreshes
-# live from the GitHub API in the visitor's browser when possible.
+# Keeps src/data/githubSnapshot.ts, src/data/releases.json and the real
+# download-count observations in src/data/release-history.json current so the
+# Lab, Releases and release-history sparklines never go stale between site
+# deploys. Pages also refresh live from the GitHub API in the visitor's
+# browser when possible.
 on:
   schedule:
     # Daily at 06:17 UTC (off-peak, avoids top-of-hour congestion).
@@ -13,7 +15,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: github-snapshot
+  group: github-snapshots
   cancel-in-progress: false
 
 jobs:
@@ -28,19 +30,21 @@ jobs:
         with:
           node-version: 24
 
-      - name: Fetch latest GitHub snapshot
-        run: node scripts/fetch-github.mjs
+      - name: Fetch latest GitHub snapshot and release observations
+        run: |
+          node scripts/fetch-github.mjs
+          node scripts/fetch-releases.mjs
         env:
           GITHUB_TOKEN: ${{ github.token }}
 
-      - name: Commit if the snapshot changed
+      - name: Commit if the snapshots changed
         run: |
-          if git diff --quiet -- src/data/githubSnapshot.ts; then
-            echo "Snapshot unchanged — nothing to commit."
+          if git diff --quiet -- src/data/githubSnapshot.ts src/data/releases.json src/data/release-history.json; then
+            echo "Snapshots unchanged — nothing to commit."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add src/data/githubSnapshot.ts
-          git commit -m "chore: refresh Lab GitHub snapshot"
+          git add src/data/githubSnapshot.ts src/data/releases.json src/data/release-history.json
+          git commit -m "chore: refresh GitHub snapshots and release observations"
           git push
