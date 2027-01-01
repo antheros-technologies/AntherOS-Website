@@ -1,6 +1,8 @@
+import { useCallback, useState } from 'react';
 import { Link } from 'react-router-dom';
 import AnimatedContent from '../components/AnimatedContent/AnimatedContent';
 import Breadcrumbs from '../components/Breadcrumbs';
+import Mk1WhyDialog from '../components/Mk1WhyDialog';
 import ReleaseHistory from '../components/ReleaseHistory';
 import ShaBox from '../components/ShaBox';
 import HudBadge from '../components/ui/HudBadge';
@@ -19,6 +21,8 @@ const CORE_REPO = 'https://github.com/antheros-technologies/AntherOS-Core';
 
 export default function Releases() {
   const { releases, live, failed, snapshotAt } = useCoreReleases();
+  const [whyOpen, setWhyOpen] = useState(false);
+  const closeWhy = useCallback(() => setWhyOpen(false), []);
 
   return (
     <div className="flex flex-col min-h-[70vh]">
@@ -78,7 +82,7 @@ export default function Releases() {
       >
         {/* ANTHEROS MK2 (Currently Building Status) */}
         <AnimatedContent distance={28} blur={6} duration={0.9} ease="power3.out" threshold={0.12} once>
-          <HudPanel tone="amber" innerClassName="p-6 sm:p-8 relative overflow-hidden">
+          <HudPanel tone="amber" data-mk2-card innerClassName="p-6 sm:p-8 relative overflow-hidden">
             <div
               aria-hidden="true"
               className="absolute top-0 right-0 w-48 h-48 bg-amber-500/10 rounded-full blur-3xl pointer-events-none"
@@ -97,7 +101,7 @@ export default function Releases() {
                 <div className="flex items-center gap-3 flex-wrap">
                   <h2 className="text-2xl font-bold text-white tracking-tight">AntherOS MK2</h2>
                   <HudBadge tone="amber" ping>
-                    In Building • Coming Soon
+                    Very Close to Releasing
                   </HudBadge>
                 </div>
                 <div
@@ -105,21 +109,21 @@ export default function Releases() {
                   data-tone="amber"
                   role="progressbar"
                   aria-label="AntherOS MK2 build progress"
-                  aria-valuetext="In building"
+                  aria-valuetext="Very close to releasing — final checks"
                 >
                   <span className="hud-progress__bar" />
                 </div>
                 <p className="text-sm text-slate-400 leading-relaxed max-w-2xl">
-                  The upcoming performance iteration. Currently compiling and undergoing final
-                  stability stress-tests. Going out soon with advanced scheduling models and
-                  driver packages.
+                  AntherOS MK2 is very close to releasing. The upcoming performance iteration is
+                  finishing its final stability checks and will ship with advanced scheduling
+                  models and driver packages.
                 </p>
                 <div className="flex flex-wrap gap-2 pt-2">
                   <span className="hud-chip" data-tone="amber">
-                    Status: Compiling Image
+                    Status: Final Checks
                   </span>
                   <span className="hud-chip" data-tone="amber">
-                    Target: Release Imminent
+                    Release: Very Close
                   </span>
                 </div>
               </div>
@@ -131,7 +135,7 @@ export default function Releases() {
                   disabled
                   className="w-full md:w-auto"
                 >
-                  Building Pipeline...
+                  Finalizing Release...
                 </HudButton>
               </div>
             </div>
@@ -274,19 +278,35 @@ export default function Releases() {
 
         {/* ANTHEROS MK1 (Legacy reference) */}
         <AnimatedContent distance={28} blur={6} duration={0.9} ease="power3.out" threshold={0.12} delay={0.08} once>
-          <HudPanel tone="slate" innerClassName="p-6 sm:p-8">
+          <HudPanel tone="slate" data-mk1-card innerClassName="p-6 sm:p-8">
             <div className="flex flex-col md:flex-row md:items-start justify-between gap-6">
               <div className="space-y-4 flex-grow">
                 <div className="flex items-center gap-3 flex-wrap">
-                  <h2 className="text-xl font-bold text-white tracking-tight">AntherOS MK1</h2>
-                  <HudBadge tone="emerald" dot>
-                    Initial Node | Legacy
+                  <h2
+                    data-mk1-title
+                    className="text-xl font-bold tracking-tight text-slate-400 line-through decoration-rose-400/80 decoration-2"
+                  >
+                    AntherOS MK1
+                  </h2>
+                  <HudBadge tone="red" dot={false}>
+                    Taken Down | Legacy
                   </HudBadge>
+                  <HudButton
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setWhyOpen(true)}
+                    aria-haspopup="dialog"
+                    aria-expanded={whyOpen}
+                    data-mk1-why
+                  >
+                    Why?
+                  </HudButton>
                 </div>
                 <p className="text-sm text-slate-400 leading-relaxed max-w-2xl">
                   The original bare-metal proof of concept based heavily on the Pop!_OS core.
-                  Features the first stable environment. The MK1 ISO binary is not currently
-                  mirrored on GitHub — build the current AntherOS pipeline from source instead.
+                  MK1 has been taken down by the owner and is no longer hosted — build the
+                  current AntherOS pipeline from source instead.
                 </p>
                 <div className="flex flex-wrap gap-2 pt-2">
                   <span className="hud-chip" data-tone="cyan">
@@ -296,7 +316,7 @@ export default function Releases() {
                     Size: ~8.2 GB
                   </span>
                   <span className="hud-chip" data-tone="amber">
-                    ISO: Not currently hosted
+                    ISO: Taken down
                   </span>
                 </div>
                 <div className="max-w-xl mt-4">
@@ -336,6 +356,7 @@ export default function Releases() {
           </HudButton>
         </div>
       </main>
+      {whyOpen && <Mk1WhyDialog onClose={closeWhy} />}
     </div>
   );
 }

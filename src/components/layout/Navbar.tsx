@@ -17,6 +17,7 @@ const NAV_LINKS = [
   { label: 'Donate', to: '/donate', index: '08' },
   { label: 'Contact Node', to: '/contact', index: '09' },
   { label: 'Install Guide', to: '/docs', index: '10' },
+  { label: 'Contribute', to: '/contribute', index: '11' },
 ];
 
 const DESKTOP_LINKS = [
@@ -342,7 +343,7 @@ export default function Navbar() {
               className="hud-menu-link"
             >
               <span>
-                <span className="hud-menu-link__index">11</span>
+                <span className="hud-menu-link__index">12</span>
                 GitHub Pipeline
               </span>
               <ArrowUpRightIcon className="w-3.5 h-3.5 opacity-60" />

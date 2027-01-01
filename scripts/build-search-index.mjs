@@ -124,6 +124,55 @@ for (const wallpaper of wallpapers.wallpapers ?? []) {
   });
 }
 
+const contributeSections = [
+  {
+    id: 'ways',
+    label: 'Ways to help',
+    hint: 'Contribute · Entry points',
+    keywords:
+      'contribute contribution help pull request pr issue github wallpaper docs website core local development',
+  },
+  {
+    id: 'wallpapers',
+    label: 'Add a community wallpaper',
+    hint: 'Contribute · Gallery submissions',
+    keywords:
+      'wallpaper wallpapers community submit submission webp manifest src/data/wallpapers.json public/wallpapers pull request',
+  },
+  {
+    id: 'local-dev',
+    label: 'Run the site locally',
+    hint: 'Contribute · Development',
+    keywords:
+      'local development npm install npm run dev preview vite static checks playwright tests',
+  },
+  {
+    id: 'checklist',
+    label: 'Pull request checklist',
+    hint: 'Contribute · Before you open a PR',
+    keywords:
+      'pull request checklist pr review real data accessibility reduced motion linux tests lint',
+  },
+  {
+    id: 'contact',
+    label: 'Questions before opening a PR',
+    hint: 'Contribute · Need a hand?',
+    keywords:
+      'questions issue contact contribute help support install guide',
+  },
+];
+
+for (const section of contributeSections) {
+  entries.push({
+    id: `contribute:${section.id}`,
+    type: 'contribute',
+    label: section.label,
+    hint: section.hint,
+    url: `/contribute#${section.id}`,
+    keywords: section.keywords,
+  });
+}
+
 const payload = {
   generatedAt: new Date().toISOString(),
   entries,

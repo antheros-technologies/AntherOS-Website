@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-31T06:25:10.590Z",
+  "generatedAt": "2027-01-01T15:08:11.388Z",
   "entries": [
     {
       "id": "docs:requirements",
@@ -95,7 +95,7 @@
       "label": "Where can I download an AntherOS ISO?",
       "hint": "Docs · FAQ",
       "url": "/docs#faq",
-      "keywords": "AntherOS-Core currently ships as a reproducible transformation pipeline rather than pre-baked ISO files. Any published release assets are listed on the Releases page. Historical MK1 ISO metadata is kept there for reference, but the MK1 binary is not currently mirrored on GitHub. faq question answer"
+      "keywords": "AntherOS-Core currently ships as a reproducible transformation pipeline rather than pre-baked ISO files. Any published release assets are listed on the Releases page. Historical MK1 ISO metadata is kept there for reference; MK1 was taken down by the owner for security reasons and is no longer hosted. faq question answer"
     },
     {
       "id": "docs:faq:1",
@@ -456,6 +456,46 @@
       "hint": "Wallpapers · 1920×1080",
       "url": "/wallpapers#violet-signal",
       "keywords": "AntherOS (generated) violet signal waves violet Original HUD wallpaper with violet signal waves flowing around a glowing orb."
+    },
+    {
+      "id": "contribute:ways",
+      "type": "contribute",
+      "label": "Ways to help",
+      "hint": "Contribute · Entry points",
+      "url": "/contribute#ways",
+      "keywords": "contribute contribution help pull request pr issue github wallpaper docs website core local development"
+    },
+    {
+      "id": "contribute:wallpapers",
+      "type": "contribute",
+      "label": "Add a community wallpaper",
+      "hint": "Contribute · Gallery submissions",
+      "url": "/contribute#wallpapers",
+      "keywords": "wallpaper wallpapers community submit submission webp manifest src/data/wallpapers.json public/wallpapers pull request"
+    },
+    {
+      "id": "contribute:local-dev",
+      "type": "contribute",
+      "label": "Run the site locally",
+      "hint": "Contribute · Development",
+      "url": "/contribute#local-dev",
+      "keywords": "local development npm install npm run dev preview vite static checks playwright tests"
+    },
+    {
+      "id": "contribute:checklist",
+      "type": "contribute",
+      "label": "Pull request checklist",
+      "hint": "Contribute · Before you open a PR",
+      "url": "/contribute#checklist",
+      "keywords": "pull request checklist pr review real data accessibility reduced motion linux tests lint"
+    },
+    {
+      "id": "contribute:contact",
+      "type": "contribute",
+      "label": "Questions before opening a PR",
+      "hint": "Contribute · Need a hand?",
+      "url": "/contribute#contact",
+      "keywords": "questions issue contact contribute help support install guide"
     }
   ]
 }

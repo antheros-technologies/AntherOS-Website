@@ -75,6 +75,21 @@ test.describe('Lab upgrades', () => {
     await expect(dialog).toBeVisible();
     await expect(dialog.getByRole('heading', { name: 'AntherOS-Core', exact: true })).toBeVisible();
 
+    const clone = dialog.locator('[data-repo-clone]');
+    await expect(clone).toBeVisible();
+    await expect(clone).toContainText(
+      'git clone https://github.com/antheros-technologies/AntherOS-Core.git',
+    );
+    await expect(clone).toContainText(
+      'git clone git@github.com:antheros-technologies/AntherOS-Core.git',
+    );
+    await dialog.getByRole('button', { name: /Copy HTTPS clone command/i }).click();
+    await expect(page.locator('.hud-toast')).toHaveText('HTTPS clone command copied');
+    const cloneClipboard = await page.evaluate(() => navigator.clipboard.readText());
+    expect(cloneClipboard).toBe(
+      'git clone https://github.com/antheros-technologies/AntherOS-Core.git',
+    );
+
     await dialog.getByRole('button', { name: /Copy link/i }).click();
     await expect(page.locator('.hud-toast')).toHaveText('Repository link copied');
     const clipboard = await page.evaluate(() => navigator.clipboard.readText());
@@ -147,12 +162,27 @@ test.describe('Lab upgrades', () => {
     await expect(table).toContainText(nameA!);
     await expect(table).toContainText(nameB!);
     await expect(table.getByRole('row', { name: /Stars/i })).toBeVisible();
+    await expect(page).toHaveURL(/compareA=/);
+    await expect(page).toHaveURL(/compareB=/);
+
+    await page.reload();
+    await expect(page.locator('main#main-content')).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator('[data-compare-table]')).toContainText(nameA!);
+    await expect(page.locator('[data-compare-table]')).toContainText(nameB!);
+
+    await page.locator('[data-copy-compare-link]').click();
+    await expect(page.locator('.hud-toast')).toHaveText('Comparison link copied');
+    const compareClipboard = await page.evaluate(() => navigator.clipboard.readText());
+    expect(compareClipboard).toContain('compareA=');
+    expect(compareClipboard).toContain('compareB=');
 
     await page
       .locator('[data-compare-panel]')
       .getByRole('button', { name: /Clear comparison/i })
       .click();
-    await expect(table).toHaveCount(0);
+    await expect(page.locator('[data-compare-table]')).toHaveCount(0);
+    await expect(page).not.toHaveURL(/compareA=/);
+    await expect(page).not.toHaveURL(/compareB=/);
   });
 
   test('featured card opens the drawer too', async ({ page }) => {

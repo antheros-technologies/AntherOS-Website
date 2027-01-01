@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import SectionPermalink from '../SectionPermalink';
 
 interface SectionIntroProps {
   index: string;
@@ -7,6 +8,8 @@ interface SectionIntroProps {
   subtitle?: ReactNode;
   align?: 'center' | 'left';
   className?: string;
+  permalinkId?: string;
+  permalinkLabel?: string;
 }
 
 /** Numbered HUD section header: [01] ── CORE DIRECTIVE ── */
@@ -17,6 +20,8 @@ export default function SectionIntro({
   subtitle,
   align = 'center',
   className = '',
+  permalinkId,
+  permalinkLabel,
 }: SectionIntroProps) {
   const centered = align === 'center';
   return (
@@ -44,6 +49,14 @@ export default function SectionIntro({
         <p className="mt-3 text-sm sm:text-base text-slate-400 leading-relaxed">
           {subtitle}
         </p>
+      )}
+      {permalinkId && (
+        <div className={`mt-3 flex ${centered ? 'justify-center' : ''}`}>
+          <SectionPermalink
+            id={permalinkId}
+            label={permalinkLabel ?? eyebrow}
+          />
+        </div>
       )}
     </div>
   );

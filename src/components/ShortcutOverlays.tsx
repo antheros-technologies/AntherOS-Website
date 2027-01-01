@@ -54,6 +54,7 @@ type PaletteGroup =
   | 'Commands'
   | 'Search'
   | 'Docs'
+  | 'Contribute'
   | 'Releases'
   | 'Lab'
   | 'Wallpapers';
@@ -415,6 +416,7 @@ export default function ShortcutOverlays() {
     const siteMatches = searchSite(searchTerm, 18);
     const searchOrder: Array<SearchEntryType> = [
       'docs',
+      'contribute',
       'release',
       'lab',
       'wallpaper',

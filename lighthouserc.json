@@ -9,7 +9,8 @@
         "http://127.0.0.1:4173/docs/",
         "http://127.0.0.1:4173/releases/",
         "http://127.0.0.1:4173/lab/",
-        "http://127.0.0.1:4173/wallpapers/"
+        "http://127.0.0.1:4173/wallpapers/",
+        "http://127.0.0.1:4173/contribute/"
       ],
       "numberOfRuns": 1,
       "settings": {

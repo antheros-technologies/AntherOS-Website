@@ -9,7 +9,7 @@
   },
   "/releases": {
     "title": "Release Archive | AntherOS",
-    "description": "AntherOS release history — published GitHub release assets, checksums, legacy builds and the upcoming MK2 iteration."
+    "description": "AntherOS release archive — published GitHub release assets, checksums, release history, legacy MK1 status (taken down) and MK2 (very close to releasing)."
   },
   "/lab": {
     "title": "AntherOS | The Lab — Everything Anagh Has Built",
@@ -30,6 +30,10 @@
   "/contact": {
     "title": "AntherOS | Connect with Core Node",
     "description": "Reach the AntherOS team — support questions, partnership enquiries and project discussion."
+  },
+  "/contribute": {
+    "title": "Contribute | AntherOS Open Source Guide",
+    "description": "Contribute to AntherOS — submit wallpapers through the PR-managed manifest, improve the install docs and site, run the checks locally and review the PR checklist."
   },
   "/login": {
     "title": "AntherOS Core | Control Hub Login",

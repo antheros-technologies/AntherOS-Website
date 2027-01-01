@@ -7,6 +7,7 @@ import {
   ArrowUpRightIcon,
   BookmarkFilledIcon,
   BookmarkIcon,
+  CheckIcon,
   CloseIcon,
   CopyIcon,
   ForkIcon,
@@ -61,9 +62,13 @@ export default function RepoDetailDrawer({
   onClose: () => void;
 }) {
   const dialogRef = useRef<HTMLDivElement>(null);
+  const cloneTimer = useRef<number | undefined>(undefined);
   const [languages, setLanguages] = useState<RepoLanguageShare[] | null>(null);
   const [langState, setLangState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
+  const [copiedClone, setCopiedClone] = useState<'HTTPS' | 'SSH' | null>(null);
   const { isBookmarked, toggleBookmark } = useBookmarks();
+
+  useEffect(() => () => window.clearTimeout(cloneTimer.current), []);
 
   // Fetch the language byte breakdown once per opened repository.
   useEffect(() => {
@@ -143,10 +148,29 @@ export default function RepoDetailDrawer({
         ? 'purple'
         : 'teal';
 
+  const httpsClone = `git clone ${repo.htmlUrl.replace(/\/+$/, '')}.git`;
+  const sshClone = `git clone git@github.com:${repo.fullName}.git`;
+  const cloneCommands: Array<{ label: 'HTTPS' | 'SSH'; command: string }> = [
+    { label: 'HTTPS', command: httpsClone },
+    { label: 'SSH', command: sshClone },
+  ];
+
   const bookmarked = isBookmarked(repo.fullName);
   const handleBookmark = () => {
     const now = toggleBookmark(repo.fullName);
     dispatchToast(now ? `${repo.name} bookmarked` : `${repo.name} removed from bookmarks`);
+  };
+
+  const handleCopyClone = async (label: 'HTTPS' | 'SSH', command: string) => {
+    const ok = await copyToClipboard(command);
+    if (!ok) {
+      dispatchToast('Could not copy clone command');
+      return;
+    }
+    setCopiedClone(label);
+    dispatchToast(`${label} clone command copied`);
+    window.clearTimeout(cloneTimer.current);
+    cloneTimer.current = window.setTimeout(() => setCopiedClone(null), 2000);
   };
 
   const fallbackLanguages: RepoLanguageShare[] | null = repo.language
@@ -339,6 +363,46 @@ export default function RepoDetailDrawer({
                       : 'GitHub reports no primary language for this repository.'}
                   </p>
                 )}
+              </section>
+
+              <section aria-labelledby="repo-clone-heading" data-repo-clone>
+                <h3 id="repo-clone-heading" className="text-sm font-bold text-white mb-2">
+                  Clone repository
+                </h3>
+                <p className="mb-2.5 text-xs text-slate-400 leading-relaxed">
+                  Clone URLs derived from the repository&apos;s GitHub address.
+                </p>
+                <div className="space-y-2">
+                  {cloneCommands.map(({ label, command }) => (
+                    <div
+                      key={label}
+                      className="rounded-lg border border-neutral-900 bg-neutral-950/60 p-3"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="mono-text text-[10px] uppercase tracking-[0.14em] text-slate-400">
+                          {label}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => void handleCopyClone(label, command)}
+                          data-clone-copy={label}
+                          aria-label={`Copy ${label} clone command`}
+                          title={`Copy ${label} clone command`}
+                          className="hud-icon-btn hud-icon-btn--sm !h-6 !w-6"
+                        >
+                          {copiedClone === label ? (
+                            <CheckIcon className="h-3 w-3 text-emerald-400" aria-hidden="true" />
+                          ) : (
+                            <CopyIcon className="h-3 w-3" aria-hidden="true" />
+                          )}
+                        </button>
+                      </div>
+                      <code className="mt-1.5 block break-all font-mono text-xs text-cyan-200">
+                        {command}
+                      </code>
+                    </div>
+                  ))}
+                </div>
               </section>
 
               {repo.topics.length > 0 && (

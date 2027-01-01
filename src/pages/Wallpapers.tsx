@@ -1,32 +1,32 @@
+import { useCallback, useState } from 'react';
 import AnimatedContent from '../components/AnimatedContent/AnimatedContent';
 import Breadcrumbs from '../components/Breadcrumbs';
+import WallpaperLightbox, { type WallpaperEntry } from '../components/WallpaperLightbox';
 import HudBadge from '../components/ui/HudBadge';
 import HudButton from '../components/ui/HudButton';
 import HudPanel from '../components/ui/HudPanel';
 import { DownloadIcon, ImageIcon } from '../components/ui/icons';
 import wallpaperManifest from '../data/wallpapers.json';
 import { assetUrl } from '../lib/assets';
-
-interface WallpaperEntry {
-  id: string;
-  title: string;
-  author: string;
-  kind: 'generated' | 'community' | string;
-  resolution: string;
-  width: number;
-  height: number;
-  accent: string;
-  tags: string[];
-  alt: string;
-  sources: Record<string, string>;
-}
+import { RELEASES_SNAPSHOT } from '../lib/releases';
 
 const WALLPAPERS = wallpaperManifest.wallpapers as WallpaperEntry[];
 const GENERATED = WALLPAPERS.filter((item) => item.kind === 'generated');
 const COMMUNITY = WALLPAPERS.filter((item) => item.kind !== 'generated');
 const MANIFEST_URL = `${wallpaperManifest.submission.repoUrl}/blob/main/${wallpaperManifest.submission.manifestPath}`;
+const WALLPAPER_PACK = RELEASES_SNAPSHOT.releases.find((release) =>
+  release.assets.some((asset) => /wallpaper.*\.zip$/i.test(asset.name)),
+);
 
-function WallpaperCard({ wallpaper, index }: { wallpaper: WallpaperEntry; index: number }) {
+function WallpaperCard({
+  wallpaper,
+  index,
+  onPreview,
+}: {
+  wallpaper: WallpaperEntry;
+  index: number;
+  onPreview: (id: string) => void;
+}) {
   const sources = Object.entries(wallpaper.sources)
     .map(([width, path]) => [Number(width), path] as const)
     .sort((a, b) => a[0] - b[0]);
@@ -51,12 +51,12 @@ function WallpaperCard({ wallpaper, index }: { wallpaper: WallpaperEntry; index:
         data-wallpaper-card={wallpaper.id}
         className="hud-frame flex h-full scroll-mt-24 flex-col overflow-hidden rounded-xl border border-neutral-900 bg-neutral-950/60"
       >
-        <a
-          href={full}
-          target="_blank"
-          rel="noreferrer"
-          className="group relative block aspect-video overflow-hidden bg-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
-          aria-label={`Open ${wallpaper.title} at full resolution`}
+        <button
+          type="button"
+          onClick={() => onPreview(wallpaper.id)}
+          data-wallpaper-preview={wallpaper.id}
+          className="group relative block aspect-video w-full overflow-hidden bg-black text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-cyan-300"
+          aria-label={`Preview ${wallpaper.title} in the gallery viewer`}
         >
           <img
             src={full}
@@ -70,7 +70,10 @@ function WallpaperCard({ wallpaper, index }: { wallpaper: WallpaperEntry; index:
             className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.025]"
           />
           <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent" />
-        </a>
+          <span className="pointer-events-none absolute bottom-2.5 right-2.5 rounded border border-white/10 bg-black/65 px-2 py-1 mono-text text-[9px] font-semibold uppercase tracking-[0.14em] text-cyan-200">
+            Preview
+          </span>
+        </button>
         <div className="flex flex-1 flex-col gap-3 p-4 sm:p-5">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0">
@@ -125,6 +128,22 @@ function WallpaperCard({ wallpaper, index }: { wallpaper: WallpaperEntry; index:
 }
 
 export default function Wallpapers() {
+  const [activeIndex, setActiveIndex] = useState<number | null>(null);
+
+  const openPreview = useCallback((id: string) => {
+    const nextIndex = WALLPAPERS.findIndex((item) => item.id === id);
+    if (nextIndex >= 0) setActiveIndex(nextIndex);
+  }, []);
+
+  const closePreview = useCallback(() => setActiveIndex(null), []);
+
+  const navigatePreview = useCallback((delta: number) => {
+    setActiveIndex((previous) => {
+      if (previous === null) return previous;
+      return (previous + delta + WALLPAPERS.length) % WALLPAPERS.length;
+    });
+  }, []);
+
   return (
     <>
       <div className="cyber-grid" />
@@ -177,13 +196,18 @@ export default function Wallpapers() {
               </h2>
               <p className="mt-1 text-sm text-slate-400">
                 {GENERATED.length} generated 1920×1080 wallpapers, exported at 640 / 1280 / 1920
-                widths.
+                widths. Select any image to open the preview viewer.
               </p>
             </div>
           </div>
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
             {GENERATED.map((wallpaper, index) => (
-              <WallpaperCard key={wallpaper.id} wallpaper={wallpaper} index={index} />
+              <WallpaperCard
+                key={wallpaper.id}
+                wallpaper={wallpaper}
+                index={index}
+                onPreview={openPreview}
+              />
             ))}
           </div>
         </section>
@@ -198,7 +222,12 @@ export default function Wallpapers() {
           {COMMUNITY.length > 0 ? (
             <div className="mt-5 grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
               {COMMUNITY.map((wallpaper, index) => (
-                <WallpaperCard key={wallpaper.id} wallpaper={wallpaper} index={index} />
+                <WallpaperCard
+                  key={wallpaper.id}
+                  wallpaper={wallpaper}
+                  index={index}
+                  onPreview={openPreview}
+                />
               ))}
             </div>
           ) : (
@@ -223,6 +252,9 @@ export default function Wallpapers() {
                 >
                   Open wallpaper manifest on GitHub
                 </HudButton>
+                <HudButton to="/contribute#wallpapers" variant="ghost" size="sm" arrow="right">
+                  Submission guide
+                </HudButton>
                 <span className="mono-text text-[10px] uppercase tracking-[0.14em] text-slate-500">
                   Static manifest · no upload backend
                 </span>
@@ -230,7 +262,59 @@ export default function Wallpapers() {
             </HudPanel>
           )}
         </section>
+
+        {WALLPAPER_PACK && (
+          <section aria-labelledby="wallpaper-pack-heading">
+            <HudPanel tone="emerald" innerClassName="p-5 sm:p-7">
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0">
+                  <h2
+                    id="wallpaper-pack-heading"
+                    className="text-lg font-extrabold tracking-tight text-white sm:text-xl"
+                  >
+                    Prefer one download? {WALLPAPER_PACK.title}
+                  </h2>
+                  <p className="mt-1 max-w-2xl text-sm leading-relaxed text-slate-400">
+                    The published {WALLPAPER_PACK.title} release ships the wallpaper archive on
+                    the GitHub release channel, with a SHA-256 checksum on its release page.
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <HudButton
+                    to={`/releases/${WALLPAPER_PACK.slug}`}
+                    variant="primary"
+                    size="sm"
+                    arrow="right"
+                  >
+                    Release details
+                  </HudButton>
+                  {WALLPAPER_PACK.assets[0] && (
+                    <HudButton
+                      href={WALLPAPER_PACK.assets[0].downloadUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      variant="secondary"
+                      size="sm"
+                      arrow="external"
+                    >
+                      Download {WALLPAPER_PACK.assets[0].name}
+                    </HudButton>
+                  )}
+                </div>
+              </div>
+            </HudPanel>
+          </section>
+        )}
       </main>
+
+      {activeIndex !== null && (
+        <WallpaperLightbox
+          wallpapers={WALLPAPERS}
+          index={activeIndex}
+          onClose={closePreview}
+          onNavigate={navigatePreview}
+        />
+      )}
     </>
   );
 }

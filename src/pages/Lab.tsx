@@ -11,6 +11,7 @@ import {
   BookmarkFilledIcon,
   BookmarkIcon,
   ChevronDownIcon,
+  CopyIcon,
   ForkIcon,
   GithubIcon,
   LayersIcon,
@@ -19,6 +20,7 @@ import {
   StarIcon,
   UsersIcon,
 } from '../components/ui/icons';
+import { copyToClipboard } from '../lib/browser-actions';
 import { useBookmarks } from '../lib/bookmarks';
 import { SPOTLIGHT_STYLE } from '../data/contributors';
 import { GITHUB_SNAPSHOT } from '../data/githubSnapshot';
@@ -605,6 +607,7 @@ function ComparePanel({
   onChangeA,
   onChangeB,
   onClear,
+  onCopyLink,
 }: {
   repos: GithubRepo[];
   compareA: string;
@@ -612,6 +615,7 @@ function ComparePanel({
   onChangeA: (value: string) => void;
   onChangeB: (value: string) => void;
   onClear: () => void;
+  onCopyLink: () => void;
 }) {
   const sorted = useMemo(
     () => [...repos].sort((a, b) => a.fullName.localeCompare(b.fullName)),
@@ -637,17 +641,28 @@ function ComparePanel({
           </h2>
           <p className="mt-1 text-xs text-slate-400">
             Pick two repositories for a side-by-side metric table, or use the Compare button
-            on any repo card.
+            on any repo card. The selection is stored in the URL so it can be shared.
           </p>
         </div>
         {(compareA || compareB) && (
-          <button
-            type="button"
-            onClick={onClear}
-            className="rounded-lg border border-neutral-800 px-2.5 py-1.5 mono-text text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-300 transition-colors hover:border-cyan-400/50 hover:text-cyan-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
-          >
-            Clear comparison
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={onCopyLink}
+              data-copy-compare-link
+              className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-800 px-2.5 py-1.5 mono-text text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-300 transition-colors hover:border-cyan-400/50 hover:text-cyan-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
+            >
+              <CopyIcon className="h-3 w-3" aria-hidden="true" />
+              Copy comparison link
+            </button>
+            <button
+              type="button"
+              onClick={onClear}
+              className="rounded-lg border border-neutral-800 px-2.5 py-1.5 mono-text text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-300 transition-colors hover:border-cyan-400/50 hover:text-cyan-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
+            >
+              Clear comparison
+            </button>
+          </div>
         )}
       </div>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -963,11 +978,34 @@ export default function Lab() {
   const repoParam = searchParams.get('repo');
   const { bookmarks, isBookmarked, toggleBookmark } = useBookmarks();
   const [onlyBookmarked, setOnlyBookmarked] = useState(false);
-  const [compareA, setCompareA] = useState('');
-  const [compareB, setCompareB] = useState('');
   const bookmarkSet = useMemo(
     () => new Set(bookmarks.map((name) => name.toLowerCase())),
     [bookmarks],
+  );
+  const knownRepoNames = useMemo(
+    () => new Set(snapshot.repos.map((repo) => repo.fullName)),
+    [snapshot.repos],
+  );
+  const compareParamA = searchParams.get('compareA') ?? '';
+  const compareParamB = searchParams.get('compareB') ?? '';
+  const compareA = knownRepoNames.has(compareParamA) ? compareParamA : '';
+  const compareB = knownRepoNames.has(compareParamB) ? compareParamB : '';
+
+  const setCompare = useCallback(
+    (nextA: string, nextB: string) => {
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          if (nextA) next.set('compareA', nextA);
+          else next.delete('compareA');
+          if (nextB) next.set('compareB', nextB);
+          else next.delete('compareB');
+          return next;
+        },
+        { replace: true },
+      );
+    },
+    [setSearchParams],
   );
 
   const openRepo = useCallback(
@@ -1023,24 +1061,29 @@ export default function Lab() {
   const toggleCompare = (repo: GithubRepo) => {
     const name = repo.fullName;
     if (compareA === name) {
-      setCompareA('');
+      setCompare('', compareB);
       return;
     }
     if (compareB === name) {
-      setCompareB('');
+      setCompare(compareA, '');
       return;
     }
     if (!compareA) {
-      setCompareA(name);
+      setCompare(name, compareB);
       dispatchToast(`${name} selected for comparison (1 of 2)`);
       return;
     }
     if (!compareB) {
-      setCompareB(name);
+      setCompare(compareA, name);
       dispatchToast(`${name} selected for comparison (2 of 2)`);
       return;
     }
     dispatchToast('Comparison is full — clear one of the two repositories first');
+  };
+
+  const copyCompareLink = async () => {
+    const ok = await copyToClipboard(window.location.href);
+    dispatchToast(ok ? 'Comparison link copied' : 'Could not copy comparison link');
   };
 
   const compareRole = (repo: GithubRepo): 'none' | 'a' | 'b' => {
@@ -1433,12 +1476,10 @@ export default function Lab() {
           repos={snapshot.repos}
           compareA={compareA}
           compareB={compareB}
-          onChangeA={setCompareA}
-          onChangeB={setCompareB}
-          onClear={() => {
-            setCompareA('');
-            setCompareB('');
-          }}
+          onChangeA={(value) => setCompare(value, compareB)}
+          onChangeB={(value) => setCompare(compareA, value)}
+          onClear={() => setCompare('', '')}
+          onCopyLink={() => void copyCompareLink()}
         />
 
         {visibleRepos.length > 0 ? (

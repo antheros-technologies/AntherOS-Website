@@ -23,6 +23,7 @@ const BREADCRUMB_ROUTES = [
   '/releases',
   '/lab',
   '/wallpapers',
+  '/contribute',
   '/contributors',
   '/donate',
   '/contact',
@@ -334,8 +335,20 @@ if (existsSync(searchIndexPath)) {
       }
       if (entry?.type) types.add(entry.type);
     }
-    for (const type of ['docs', 'release', 'lab', 'wallpaper']) {
+    for (const type of ['docs', 'contribute', 'release', 'lab', 'wallpaper']) {
       check(types.has(type), `search-index.json is missing ${type} entries`);
+    }
+    const contributeSource = read('src/pages/Contribute.tsx');
+    for (const entry of entries.filter((item) => item?.type === 'contribute')) {
+      check(
+        entry.url.startsWith('/contribute#'),
+        `search-index.json: contribute entry ${entry.id} must target /contribute#…`,
+      );
+      const anchor = entry.url.split('#')[1];
+      check(
+        Boolean(anchor) && contributeSource.includes(`id="${anchor}"`),
+        `search-index.json: contribute entry ${entry.id} references missing anchor #${anchor}`,
+      );
     }
   }
 }
@@ -509,19 +522,28 @@ check(
 // 6c. Feature source guardrails
 // ---------------------------------------------------------------------------
 const featureChecks = [
-  ['src/pages/Docs.tsx', ['BuildTracker', 'TroubleshootWizard', 'faqJsonLd', 'Copy all build commands', 'Print guide']],
-  ['src/pages/Releases.tsx', ['ReleaseHistory', 'Breadcrumbs']],
+  ['src/pages/Docs.tsx', ['BuildTracker', 'TroubleshootWizard', 'faqJsonLd', 'Copy all build commands', 'Print guide', 'DocsToc', 'SectionPermalink']],
+  ['src/pages/Releases.tsx', ['ReleaseHistory', 'Breadcrumbs', 'Mk1WhyDialog', 'very close to releasing', 'line-through', 'Why?', 'aria-haspopup="dialog"', 'Taken Down']],
+  ['src/components/Mk1WhyDialog.tsx', ['role="dialog"', 'aria-modal="true"', 'MK1_WHY_MESSAGE', 'Because of some security reasons, MK1 is taken down by the owner, it is not stable, further releases wont be taken down, MK1 needed to be taken down. Enjoy MK2']],
   ['src/pages/ReleaseDetail.tsx', ['ChecksumVerifier', 'Breadcrumbs']],
-  ['src/pages/Wallpapers.tsx', ['Breadcrumbs', 'wallpaperManifest', 'not a community submission']],
-  ['src/components/ShortcutOverlays.tsx', ['searchSite', 'action:theme-']],
-  ['src/pages/NotFound.tsx', ["case 'open'", "case 'neofetch'", "case 'theme'", "case 'search-site'", 'data-terminal-history-menu']],
-  ['src/pages/Lab.tsx', ['useBookmarks', 'data-compare-table', 'data-bookmarks-section', 'data-org-totals']],
-  ['src/components/RepoDetailDrawer.tsx', ['useBookmarks']],
+  ['src/pages/Wallpapers.tsx', ['Breadcrumbs', 'wallpaperManifest', 'not a community submission', 'WallpaperLightbox', 'data-wallpaper-preview', '/contribute#wallpapers', 'Submission guide']],
+  ['src/components/WallpaperLightbox.tsx', ['role="dialog"', 'aria-modal="true"', "event.key === 'ArrowLeft'", "event.key === 'ArrowRight'", 'data-lightbox-copy-url', 'Escape']],
+  ['src/components/DocsToc.tsx', ['data-docs-toc', 'aria-current', "addEventListener('scroll'"]],
+  ['src/components/SectionPermalink.tsx', ['data-copy-section-link', 'url.hash = id']],
+  ['src/components/NetworkStatus.tsx', ['data-network-banner="offline"', 'You are offline', "addEventListener('offline'", "addEventListener('online'"]],
+  ['src/App.tsx', ['NetworkStatus', '/contribute']],
+  ['src/pages/Contribute.tsx', ['WALLPAPER_ENTRY_EXAMPLE', 'public/wallpapers/', 'src/data/wallpapers.json', 'npm run check:static', 'no upload backend', 'Pull request checklist', 'permalinkId']],
+  ['src/components/ui/SectionIntro.tsx', ['SectionPermalink', 'permalinkId']],
+  ['src/components/ShortcutOverlays.tsx', ['searchSite', 'action:theme-', "'contribute'"]],
+  ['src/pages/NotFound.tsx', ["case 'open'", "case 'neofetch'", "case 'theme'", "case 'search-site'", 'data-terminal-history-menu', "case 'man'", "case 'shortcuts'", "'/contribute'"]],
+  ['src/pages/Lab.tsx', ['useBookmarks', 'data-compare-table', 'data-bookmarks-section', 'data-org-totals', 'data-copy-compare-link', 'compareA', 'compareB']],
+  ['src/components/RepoDetailDrawer.tsx', ['useBookmarks', 'data-repo-clone', 'git clone', 'data-clone-copy']],
   ['src/main.tsx', ['initSwUpdate(']],
   ['src/components/SwUpdateToast.tsx', ['Refresh now', 'applySwUpdate']],
-  ['src/components/layout/Footer.tsx', ['ThemeSwitcher', '/wallpapers']],
+  ['src/components/layout/Footer.tsx', ['ThemeSwitcher', '/wallpapers', '/contribute']],
+  ['src/components/layout/Navbar.tsx', ['/contribute']],
   ['src/lib/accent.ts', ['useSyncExternalStore', 'antherAccent']],
-  ['src/lib/search.ts', ['searchSite']],
+  ['src/lib/search.ts', ['searchSite', "contribute: 'Contribute'"]],
   ['src/lib/structured-data.ts', ['BreadcrumbList', 'FAQPage']],
   ['src/index.css', ['html[data-accent="amber"]', 'html[data-accent="violet"]', '@media print', 'hud-progress__fill']],
 ];
@@ -550,14 +572,20 @@ const sourceFiles = [
   'src/pages/Account.tsx',
   'src/pages/Lab.tsx',
   'src/pages/Wallpapers.tsx',
+  'src/pages/Contribute.tsx',
   'src/pages/ThankYou.tsx',
   'src/components/ShortcutOverlays.tsx',
   'src/components/BuildTracker.tsx',
   'src/components/ChecksumVerifier.tsx',
+  'src/components/DocsToc.tsx',
+  'src/components/Mk1WhyDialog.tsx',
+  'src/components/NetworkStatus.tsx',
   'src/components/ReleaseHistory.tsx',
+  'src/components/SectionPermalink.tsx',
   'src/components/SwUpdateToast.tsx',
   'src/components/ThemeSwitcher.tsx',
   'src/components/TroubleshootWizard.tsx',
+  'src/components/WallpaperLightbox.tsx',
   'src/lib/bookmarks.ts',
   'src/lib/accent.ts',
   'src/lib/search.ts',
@@ -600,6 +628,7 @@ for (const file of [
   'src/pages/ReleaseDetail.tsx',
   'src/pages/Lab.tsx',
   'src/pages/Wallpapers.tsx',
+  'src/pages/Contribute.tsx',
   'src/pages/Contributors.tsx',
   'src/pages/Donate.tsx',
   'src/pages/Contact.tsx',

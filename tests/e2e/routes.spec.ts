@@ -11,6 +11,7 @@ const INDEXABLE_ROUTES = [
   '/releases/',
   '/lab/',
   '/wallpapers/',
+  '/contribute/',
   '/contributors/',
   '/donate/',
   '/contact/',

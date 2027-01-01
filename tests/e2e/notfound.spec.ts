@@ -143,6 +143,35 @@ test.describe('interactive 404 terminal', () => {
     ).toHaveCount(2);
   });
 
+
+  test('man pages, shortcuts overlay and contribute route work', async ({ page }) => {
+    await page.goto('/missing-node/');
+    await expect(page.locator('main#main-content')).toBeVisible({ timeout: 15_000 });
+    const log = page.getByRole('log', { name: /Diagnostic terminal output/i });
+
+    await runCommand(page, 'man help');
+    await expect(log).toContainText('help — show the command list');
+
+    await runCommand(page, 'man open');
+    await expect(log).toContainText('/contribute');
+
+    await runCommand(page, 'man nope');
+    await expect(log).toContainText('no manual entry for nope');
+
+    await runCommand(page, 'shortcuts');
+    const help = page.getByRole('dialog', { name: /Keyboard controls/i });
+    await expect(help).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(help).toHaveCount(0);
+
+    await runCommand(page, 'open contribute');
+    await expect(page).toHaveURL(/\/contribute$/);
+    await expect(page.locator('main#main-content')).toBeVisible({ timeout: 15_000 });
+    await expect(
+      page.getByRole('heading', { level: 1, name: /Contribute to AntherOS/i }),
+    ).toBeVisible();
+  });
+
   test('home command navigates back to the Core Node', async ({ page }) => {
     await page.goto('/missing-node/');
     await expect(page.locator('main#main-content')).toBeVisible({ timeout: 15_000 });

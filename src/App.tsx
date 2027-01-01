@@ -4,6 +4,7 @@ import ClickSpark from './components/ClickSpark/ClickSpark';
 import Footer from './components/layout/Footer';
 import MobileDock from './components/layout/MobileDock';
 import Navbar from './components/layout/Navbar';
+import NetworkStatus from './components/NetworkStatus';
 import ScrollManager from './components/layout/ScrollManager';
 import ShortcutOverlays from './components/ShortcutOverlays';
 import SwUpdateToast from './components/SwUpdateToast';
@@ -28,6 +29,7 @@ const Releases = lazy(() => import('./pages/Releases'));
 const ReleaseDetail = lazy(() => import('./pages/ReleaseDetail'));
 const Lab = lazy(() => import('./pages/Lab'));
 const Wallpapers = lazy(() => import('./pages/Wallpapers'));
+const Contribute = lazy(() => import('./pages/Contribute'));
 const ThankYou = lazy(() => import('./pages/ThankYou'));
 const NotFound = lazy(() => import('./pages/NotFound'));
 const TargetCursor = lazy(() => import('./components/TargetCursor/TargetCursor'));
@@ -129,6 +131,7 @@ export default function App() {
               Skip to main content
             </a>
             <Navbar />
+            <NetworkStatus />
             <div className="flex-grow flex flex-col">
               <Suspense fallback={<RouteFallback />}>
                 <Routes>
@@ -143,6 +146,7 @@ export default function App() {
                   <Route path="/releases/:slug" element={<ReleaseDetail />} />
                   <Route path="/lab" element={<Lab />} />
                   <Route path="/wallpapers" element={<Wallpapers />} />
+                  <Route path="/contribute" element={<Contribute />} />
                   <Route path="/thankyou" element={<ThankYou />} />
                   <Route path="*" element={<NotFound />} />
                 </Routes>

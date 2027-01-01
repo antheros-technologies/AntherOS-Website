@@ -33,6 +33,7 @@ const QUICK_ROUTES = [
   { label: 'Releases', to: '/releases' },
   { label: 'The Lab', to: '/lab' },
   { label: 'Wallpapers', to: '/wallpapers' },
+  { label: 'Contribute', to: '/contribute' },
   { label: 'Contributors', to: '/contributors' },
   { label: 'Contact', to: '/contact' },
 ] as const;
@@ -44,6 +45,7 @@ const ROUTES: Record<string, string> = {
   lab: '/lab',
   wallpapers: '/wallpapers',
   wallpaper: '/wallpapers',
+  contribute: '/contribute',
   contributors: '/contributors',
   team: '/contributors',
   donate: '/donate',
@@ -58,6 +60,7 @@ const CANONICAL_ROUTES = [
   '/releases',
   '/lab',
   '/wallpapers',
+  '/contribute',
   '/contributors',
   '/donate',
   '/contact',
@@ -77,10 +80,28 @@ const HELP_LINES = [
   'github | search <q>  open GitHub org / repository search',
   'theme [preview|apply] <accent>  preview or save cyan / amber / violet',
   'neofetch             show HUD system diagnostics',
+  'man <command>        show the manual entry for a command',
+  'shortcuts            open the keyboard shortcuts overlay',
   'whoami | pwd | date  inspect the diagnostic session',
   'sudo <cmd>           attempt privileged access (spoiler: denied)',
   'clear | history      clear output / show command history',
 ];
+
+const MAN_PAGES: Record<string, string[]> = {
+  help: ['NAME', '  help — show the command list', 'USAGE', '  help'],
+  ls: ['NAME', '  ls — list site routes and published release pages', 'USAGE', '  ls'],
+  open: ['NAME', '  open — navigate to a site route', 'USAGE', '  open <route>', '  Routes: ' + CANONICAL_ROUTES.join(' ')],
+  releases: ['NAME', '  releases — open the release archive or a selected release', 'USAGE', '  releases [tag|slug]'],
+  download: ['NAME', '  download — open a published release asset in a new tab', 'USAGE', '  download [filename-part]'],
+  'search-site': ['NAME', '  search-site — open the palette with a site search query (alias: find)', 'USAGE', '  search-site <query>'],
+  find: ['NAME', '  find — alias for search-site', 'USAGE', '  find <query>'],
+  theme: ['NAME', '  theme — preview or save the HUD accent', 'USAGE', '  theme preview <cyan|amber|violet>', '  theme apply [cyan|amber|violet]', '  theme status'],
+  neofetch: ['NAME', '  neofetch — show HUD system diagnostics', 'USAGE', '  neofetch'],
+  shortcuts: ['NAME', '  shortcuts — open the keyboard shortcuts overlay', 'USAGE', '  shortcuts'],
+  'copy-email': ['NAME', '  copy-email — copy the AntherOS contact email', 'USAGE', '  copy-email'],
+  history: ['NAME', '  history — print commands entered in this session', 'USAGE', '  history'],
+  clear: ['NAME', '  clear — clear the diagnostic terminal output', 'USAGE', '  clear'],
+};
 
 const COMMAND_NAMES = [
   'help',
@@ -108,6 +129,8 @@ const COMMAND_NAMES = [
   'clear',
   'cat',
   'exit',
+  'man',
+  'shortcuts',
 ];
 
 const COMMANDS_WITH_ARG = new Set([
@@ -121,6 +144,7 @@ const COMMANDS_WITH_ARG = new Set([
   'cat',
   'echo',
   'sudo',
+  'man',
 ]);
 
 const THEME_USAGE =
@@ -323,10 +347,31 @@ export default function NotFound() {
         append('error', `unknown theme action: ${parts[0]} — ${THEME_USAGE}`);
         return;
       }
+      case 'man': {
+        const topic = rest.trim().toLowerCase();
+        if (!topic) {
+          append(
+            'out',
+            `usage: man <command> — available: ${Object.keys(MAN_PAGES).join(', ')}`,
+          );
+          return;
+        }
+        const page = MAN_PAGES[topic];
+        if (!page) {
+          append('error', `no manual entry for ${topic} — try "man help"`);
+          return;
+        }
+        append('out', ...page);
+        return;
+      }
+      case 'shortcuts':
+        append('out', '→ opening keyboard shortcuts overlay …');
+        window.dispatchEvent(new Event('anther:open-help'));
+        return;
       case 'ls':
         append(
           'out',
-          '/  /docs  /releases  /lab  /wallpapers  /contributors  /donate  /contact  /login  /account',
+          '/  /docs  /releases  /lab  /wallpapers  /contribute  /contributors  /donate  /contact  /login  /account',
           ...RELEASES_SNAPSHOT.releases.map(
             (release) => `/releases/${release.slug}  (${release.title})`,
           ),

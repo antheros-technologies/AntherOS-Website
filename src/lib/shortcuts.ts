@@ -36,6 +36,7 @@ export const SHORTCUT_DESTINATIONS: ShortcutDestination[] = [
   { label: 'Contributors', to: '/contributors', hint: 'Team dossiers', keywords: 'contributors team people anagh' },
   { label: 'Donate', to: '/donate', hint: 'Fund the project', keywords: 'donate support fund coffee sponsor' },
   { label: 'Contact Node', to: '/contact', hint: 'Reach the team', keywords: 'contact email message support' },
+  { label: 'Contribute', to: '/contribute', hint: 'Submit wallpapers, docs fixes and site PRs', keywords: 'contribute contribution guide pull request pr wallpaper docs github local development help' },
   { label: 'Account', to: '/account', hint: 'Profile & session controls', keywords: 'account profile user auth session settings' },
   { label: 'Login', to: '/login', hint: 'Control hub sign-in', keywords: 'login signin register auth password reset' },
   { label: 'AntherOS on GitHub', to: 'https://github.com/antheros-technologies', hint: 'External · new tab', keywords: 'github organisation source code external' },

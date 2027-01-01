@@ -131,6 +131,23 @@ test.describe('quick-jump palette & shortcuts', () => {
     await expect(page).toHaveURL(/\/releases\/1\.5$/);
   });
 
+
+  test('site search includes contribute guide sections', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('main#main-content')).toBeVisible({ timeout: 15_000 });
+
+    await page.keyboard.press('Control+k');
+    const dialog = page.getByRole('dialog', { name: /Quick jump/i });
+    await dialog.getByRole('combobox').fill('community wallpaper');
+    const result = dialog.getByRole('option', {
+      name: /Add a community wallpaper — Contribute/i,
+    });
+    await expect(result).toBeVisible();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/\/contribute#wallpapers$/);
+    await expect(page.locator('#wallpapers')).toBeVisible();
+  });
+
   test('accent themes switch via footer and palette and persist', async ({ page }) => {
     await page.goto('/');
     await expect(page.locator('main#main-content')).toBeVisible({ timeout: 15_000 });

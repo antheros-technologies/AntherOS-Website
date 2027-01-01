@@ -6,7 +6,7 @@ import searchIndexData from '../data/search-index.json';
  * generated during `npm run build` by `scripts/build-search-index.mjs` from
  * the same snapshots that power the pages, so it stays accurate offline.
  */
-export type SearchEntryType = 'docs' | 'release' | 'lab' | 'wallpaper';
+export type SearchEntryType = 'docs' | 'contribute' | 'release' | 'lab' | 'wallpaper';
 
 export interface SearchEntry {
   id: string;
@@ -21,6 +21,7 @@ export const SEARCH_INDEX: SearchEntry[] = searchIndexData.entries as SearchEntr
 
 const GROUP_LABEL: Record<SearchEntryType, string> = {
   docs: 'Docs',
+  contribute: 'Contribute',
   release: 'Releases',
   lab: 'Lab',
   wallpaper: 'Wallpapers',
@@ -61,7 +62,12 @@ export function searchSite(rawQuery: string, limit = 14): SearchEntry[] {
       if (hint.includes(token)) score += 4;
       if (normalize(entry.keywords).includes(token)) score += 2;
     }
-    const typeBoost = entry.type === 'docs' ? 3 : entry.type === 'release' ? 2 : 1;
+    const typeBoost =
+      entry.type === 'docs'
+        ? 3
+        : entry.type === 'contribute' || entry.type === 'release'
+          ? 2
+          : 1;
     scored.push({ entry, score: score + typeBoost, order });
   });
 

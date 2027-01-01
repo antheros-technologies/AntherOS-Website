@@ -76,7 +76,7 @@
   "faq": [
     {
       "q": "Where can I download an AntherOS ISO?",
-      "a": "AntherOS-Core currently ships as a reproducible transformation pipeline rather than pre-baked ISO files. Any published release assets are listed on the Releases page. Historical MK1 ISO metadata is kept there for reference, but the MK1 binary is not currently mirrored on GitHub."
+      "a": "AntherOS-Core currently ships as a reproducible transformation pipeline rather than pre-baked ISO files. Any published release assets are listed on the Releases page. Historical MK1 ISO metadata is kept there for reference; MK1 was taken down by the owner for security reasons and is no longer hosted."
     },
     {
       "q": "Can I run the build script on Ubuntu or another distro?",

@@ -16,6 +16,7 @@ const FOOTER_LINKS = [
   { label: 'Contributors', to: '/contributors' },
   { label: 'Donate', to: '/donate' },
   { label: 'Contact', to: '/contact' },
+  { label: 'Contribute', to: '/contribute' },
   { label: 'Account', to: '/account' },
 ] as const;
 
