@@ -26,6 +26,19 @@
           }
         }
       ]
+    },
+    {
+      "observedAt": "2027-01-02T13:39:26.297Z",
+      "totalDownloads": 32,
+      "releases": [
+        {
+          "tag": "1.5",
+          "downloads": 32,
+          "assets": {
+            "wallpaper.zip": 32
+          }
+        }
+      ]
     }
   ]
 }
